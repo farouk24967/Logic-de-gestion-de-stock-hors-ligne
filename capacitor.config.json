@@ -1,0 +1,6 @@
+{
+  "appId": "com.inventra.horsligne",
+  "appName": "Inventra",
+  "webDir": "out",
+  "server": { "androidScheme": "https" }
+}
