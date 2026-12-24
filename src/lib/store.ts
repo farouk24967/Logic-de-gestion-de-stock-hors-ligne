@@ -2,7 +2,7 @@
 
 import { create } from "zustand"
 import { isSupabaseConfigured, fetchUserData, saveUserDataToSupabase } from "./supabase"
-import { hasLocalAccount, createLocalAccount, verifyLocalLogin, resetWithRecovery, removeLocalAccount } from "./localauth"
+import { knownUsername, verifyLocalLogin } from "./localauth"
 import { localdbGet, localdbSave, localdbDelete, enqueueSyncRequest, drainSyncQueue } from "./localdb"
 
 declare global {
@@ -256,10 +256,7 @@ type UserData = {
 
 type AuthState = {
   user: User | null; loading: boolean
-  hasAccount: () => boolean
-  register: (username: string, password: string) => Promise<{ ok: true; recoveryCode: string } | { ok: false; error: string }>
   login: (username: string, password: string) => Promise<boolean | string>
-  resetPassword: (code: string, newPassword: string) => Promise<{ ok: true; recoveryCode: string } | { ok: false; error: string }>
   logout: () => void
   restoreSession: () => Promise<void>
   deleteAccount: () => Promise<boolean>
@@ -513,41 +510,36 @@ if (typeof window !== 'undefined') {
 
 // ─── Auth Store ────────────────────────────────────────────────────────────────
 
-export const LOCAL_USER_ID = "local"
+/** Les données de chaque compte sont séparées sur l'appareil. */
+export const localUserId = (username: string) => "u_" + username.trim().toLowerCase()
 
 export const useAuth = create<AuthState>((set, get) => ({
   user: null,
   loading: true,
-  hasAccount: () => hasLocalAccount(),
-  register: async (username, password) => {
-    const r = await createLocalAccount(username, password)
-    return r
-  },
   login: async (username, password) => {
-    if (!hasLocalAccount()) return "Aucun compte sur cet appareil : créez-le d'abord."
     const ok = await verifyLocalLogin(username, password)
-    if (!ok) return "Nom d'utilisateur ou mot de passe incorrect"
-    const user: User = { id: LOCAL_USER_ID, username: username.trim(), role: "proprietaire" }
+    const name = knownUsername(username)
+    if (!ok || !name) return "Nom d'utilisateur ou mot de passe incorrect"
+    const user: User = { id: localUserId(name), username: name, role: "proprietaire" }
     set({ user })
     saveCurrentUser(user)
     return true
   },
-  resetPassword: async (code, newPassword) => resetWithRecovery(code, newPassword),
   logout: () => {
     set({ user: null })
     saveCurrentUser(null)
   },
+  // Efface toutes les données de ce compte sur cet appareil (le compte lui-même reste utilisable)
   deleteAccount: async () => {
     const { user } = get()
     if (user) await localdbDelete(user.id)
-    await removeLocalAccount()
     removeFromBoth("app_current_user")
     set({ user: null, loading: false })
     return true
   },
   restoreSession: async () => {
     const stored = loadCurrentUser()
-    if (stored && hasLocalAccount()) set({ user: stored, loading: false })
+    if (stored && knownUsername(stored.username) && stored.id === localUserId(stored.username)) set({ user: stored, loading: false })
     else set({ user: null, loading: false })
   },
 }))

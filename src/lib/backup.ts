@@ -1,6 +1,12 @@
 import { localdbGet, localdbSave } from "./localdb"
 import { saveFile } from "./files"
-import { LOCAL_USER_ID } from "./store"
+import { useAuth } from "./store"
+
+function currentId(): string {
+  const id = useAuth.getState().user?.id
+  if (!id) throw new Error("Connectez-vous d'abord.")
+  return id
+}
 
 export const LAST_BACKUP_KEY = "last_backup_at"
 export const FIRST_USE_KEY = "first_use_at"
@@ -15,7 +21,7 @@ export function markFirstUse() {
 
 /** Crée un fichier de sauvegarde complet (.json) : à copier sur une clé USB, Drive, WhatsApp… */
 export async function exportBackup(username: string): Promise<string> {
-  const data = await localdbGet(LOCAL_USER_ID)
+  const data = await localdbGet(currentId())
   if (!data) throw new Error("Aucune donnée à sauvegarder pour l'instant.")
   const payload = { app: "inventra", version: 1, exportedAt: new Date().toISOString(), username, data }
   const name = `inventra-sauvegarde-${new Date().toISOString().slice(0, 10)}.json`
@@ -31,6 +37,6 @@ export async function importBackup(file: File): Promise<void> {
   if (json.app !== "inventra" || !json.data || !Array.isArray(json.data.products)) {
     throw new Error("Ce fichier n'est pas une sauvegarde Inventra.")
   }
-  await localdbSave(LOCAL_USER_ID, json.data)
+  await localdbSave(currentId(), json.data)
   localStorage.setItem(LAST_BACKUP_KEY, String(Date.now()))
 }
