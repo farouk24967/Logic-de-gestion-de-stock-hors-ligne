@@ -11,8 +11,6 @@
     "electron:dev": "concurrently \"npm run dev\" \"wait-on http://localhost:3000 && electron .\"",
     "electron:build": "npm run build && electron-builder",
     "electron:start": "electron .",
-    "electron:rebuild": "electron-rebuild -f -w better-sqlite3",
-    "postinstall": "node -e \"try{require('electron')}catch(e){process.exit(0)}\" && electron-builder install-app-deps || true",
     "mobile:build": "npm run build && npx cap copy",
     "mobile:sync": "npx cap copy",
     "mobile:android": "npx cap open android",
@@ -57,7 +55,8 @@
     "files": [
       "out/**/*",
       "electron/**/*",
-      "package.json"
+      "package.json",
+      "!node_modules"
     ],
     "win": {
       "target": [
@@ -96,14 +95,10 @@
     "concurrently": "^10.0.3",
     "electron": "^42.3.1",
     "electron-builder": "^26.8.1",
-    "electron-rebuild": "^3.2.9",
     "eslint": "^9",
     "eslint-config-next": "16.2.7",
     "tailwindcss": "^4",
     "typescript": "^5",
     "wait-on": "^9.0.10"
-  },
-  "optionalDependencies": {
-    "better-sqlite3": "^11.8.1"
   }
 }
