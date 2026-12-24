@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import { HardDrive, Download, Upload, ShieldCheck, TriangleAlert } from "lucide-react"
 import { useAuth } from "@/lib/store"
 import { exportBackup, importBackup, lastBackupAt } from "@/lib/backup"
+import { isNativeApp } from "@/lib/files"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 
@@ -17,9 +18,11 @@ export default function SauvegardePage() {
   const [busy, setBusy] = useState(false)
   const [est, setEst] = useState<{ usage: number; quota: number } | null>(null)
   const [persisted, setPersisted] = useState<boolean | null>(null)
+  const [installed, setInstalled] = useState(false) // application Windows ou Android (pas un navigateur)
 
   useEffect(() => {
     setLast(lastBackupAt())
+    setInstalled(isNativeApp() || !!(window as unknown as { electronStorage?: unknown }).electronStorage)
     navigator.storage?.estimate?.().then((e) => setEst({ usage: e.usage ?? 0, quota: e.quota ?? 0 })).catch(() => {})
     navigator.storage?.persisted?.().then(setPersisted).catch(() => {})
   }, [])
@@ -65,17 +68,31 @@ export default function SauvegardePage() {
       </Card>
 
       <Card>
-        <CardHeader><CardTitle className="text-base flex items-center gap-2"><ShieldCheck size={18} /> Espace sur l&apos;appareil</CardTitle></CardHeader>
+        <CardHeader><CardTitle className="text-base flex items-center gap-2"><ShieldCheck size={18} /> Espace utilisé par vos données</CardTitle></CardHeader>
         <CardContent className="space-y-3 text-sm">
-          {est ? <p>Utilisé : <b>{mo(est.usage)}</b>{est.quota ? <> sur environ {mo(est.quota)} disponibles.</> : "."}</p> : <p className="text-muted-foreground">Information non disponible sur cet appareil.</p>}
-          {persisted === false && (
-            <div className="flex items-start gap-2 text-orange-600">
-              <TriangleAlert size={16} className="mt-0.5 shrink-0" />
-              <span>Le navigateur peut effacer ces données s&apos;il manque de place. Protégez-les ci-dessous (inutile dans l&apos;application Windows ou Android).</span>
-            </div>
+          {est ? (
+            <>
+              <p>Vos données occupent <b>{mo(est.usage)}</b> sur cet appareil.</p>
+              {est.quota > 0 && <p className="text-muted-foreground">L&apos;application peut en stocker jusqu&apos;à environ {mo(est.quota)}, selon la place libre sur l&apos;appareil.</p>}
+            </>
+          ) : <p className="text-muted-foreground">Information non disponible sur cet appareil.</p>}
+          {installed ? (
+            <p className="text-muted-foreground">
+              Vos données sont enregistrées dans l&apos;application. Elles sont supprimées si vous désinstallez l&apos;application ou si vous effacez ses données :
+              faites une sauvegarde régulière.
+            </p>
+          ) : (
+            <>
+              {persisted === false && (
+                <div className="flex items-start gap-2 text-orange-600">
+                  <TriangleAlert size={16} className="mt-0.5 shrink-0" />
+                  <span>Dans un navigateur, ces données peuvent être effacées si l&apos;appareil manque de place. Protégez-les ci-dessous.</span>
+                </div>
+              )}
+              {persisted === false && <Button variant="outline" size="sm" onClick={async () => setPersisted(await navigator.storage.persist())}>Protéger mes données</Button>}
+              {persisted === true && <p className="text-green-600">Données protégées contre l&apos;effacement automatique.</p>}
+            </>
           )}
-          {persisted === false && <Button variant="outline" size="sm" onClick={async () => setPersisted(await navigator.storage.persist())}>Protéger mes données</Button>}
-          {persisted === true && <p className="text-green-600">Données protégées contre l&apos;effacement automatique.</p>}
         </CardContent>
       </Card>
     </div>
