@@ -48,11 +48,19 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   useEffect(() => {
     if (!storageReady || loading) return
     if (!user) {
-      window.location.href = "/login/"
+      // Navigation interne (pas de rechargement) : l'application Android ne sait servir que la page d'accueil en accès direct
+      router.replace("/login/")
     } else {
       loadUserData(user.id)
     }
-  }, [user, loading, loadUserData, storageReady])
+  }, [user, loading, loadUserData, storageReady, router])
+
+  // Filet de sécurité : si le chargement dure trop, on propose d'aller à la connexion
+  const [slow, setSlow] = useState(false)
+  useEffect(() => {
+    const id = setTimeout(() => setSlow(true), 6000)
+    return () => clearTimeout(id)
+  }, [])
 
   useEffect(() => {
     const handleClick = (e: MouseEvent) => {
@@ -72,7 +80,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   useEffect(() => { if (forbidden) router.replace("/") }, [forbidden, router])
 
   if (!user || forbidden) {
-    return <div className="min-h-screen flex items-center justify-center text-sm text-muted-foreground">Chargement…</div>
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-4 text-sm text-muted-foreground">
+        <span>Chargement…</span>
+        {slow && <button className="rounded-md border px-4 py-2 text-foreground" onClick={() => router.replace("/login/")}>Aller à la connexion</button>}
+      </div>
+    )
   }
 
   const initials = user.username.slice(0, 2).toUpperCase()
@@ -231,7 +244,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
             <span className="text-sm text-muted-foreground hidden sm:block">{user.username}</span>
             <div className="h-8 w-8 rounded-full bg-primary/20 flex items-center justify-center text-sm font-medium">{initials}</div>
-            <button onClick={() => { logout(); window.location.href = "/login/" }}
+            <button onClick={() => { logout(); router.replace("/login/") }}
               className="cursor-pointer h-8 w-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors" title="Déconnexion">
               <LogOut size={18} />
             </button>

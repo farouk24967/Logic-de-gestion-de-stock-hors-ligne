@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useRef } from "react"
+import { useRouter } from "next/navigation"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -8,6 +9,7 @@ import { useAuth, useData, StoreSettings } from "@/lib/store"
 import { Package, User, Camera, Globe, Mail, ExternalLink, MessageCircle, Share2, Trash2, Save, Download, Upload, UtensilsCrossed, ShoppingBag, Truck, Factory, Check, Pill } from "lucide-react"
 
 export default function SettingsPage() {
+  const router = useRouter()
   const { user, logout, deleteAccount } = useAuth()
   const { settings, updateSettings } = useData()
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -47,7 +49,7 @@ export default function SettingsPage() {
     localStorage.removeItem(`app_data_${user.id}`)
     localStorage.removeItem(`backup_app_data_${user.id}`)
     localStorage.removeItem("app_current_user")
-    if (ok) window.location.href = "/login/"
+    if (ok) router.replace("/login/")
   }
 
   return (
