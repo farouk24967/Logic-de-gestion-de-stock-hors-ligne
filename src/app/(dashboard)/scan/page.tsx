@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useData, Product } from "@/lib/store"
 import { CameraScanner } from "@/components/camera-scanner"
+import { useHardwareScanner } from "@/lib/hardware-scanner"
 import { parseScan, findProductByScan, buildProductFromScan, playBeep } from "@/lib/scan"
 import {
   Package, Search, CheckCircle, Camera, CameraOff, QrCode, Plus, Edit3
@@ -58,6 +59,20 @@ export default function ScanPage() {
     setEditing({ ...created })
     setSuccessMsg(`Produit « ${created.name} » ajouté. Complétez ses informations ci-dessous.`)
   }
+
+  useHardwareScanner(processScan)
+
+  // Code scanné depuis une autre page
+  useEffect(() => {
+    const id = setTimeout(() => {
+      const code = sessionStorage.getItem("inventra_pending_scan")
+      if (!code) return
+      sessionStorage.removeItem("inventra_pending_scan")
+      processScan(code)
+    })
+    return () => clearTimeout(id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter" && barcode.trim()) processScan(barcode)
@@ -115,6 +130,11 @@ export default function ScanPage() {
           </button>
         )}
       </div>
+
+      <p className="text-sm text-muted-foreground">
+        <strong className="text-foreground">Douchette (scanner de caisse) :</strong> branchez-la en USB puis scannez, sans cliquer nulle part.
+        Aucune installation. Elle marche aussi au Point de Vente et dans la page Produits.
+      </p>
 
       {successMsg && (
         <Card className="border-green-200 bg-green-50/50 dark:border-green-800 dark:bg-green-900/10">
@@ -198,7 +218,7 @@ export default function ScanPage() {
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1">
                     <label className="text-sm font-medium">Code-barres</label>
-                    <Input value={editing.barcode} onChange={(e) => setEditing({ ...editing, barcode: e.target.value })} />
+                    <Input data-scan-keep value={editing.barcode} onChange={(e) => setEditing({ ...editing, barcode: e.target.value })} />
                   </div>
                   <div className="space-y-1">
                     <label className="text-sm font-medium">SKU</label>

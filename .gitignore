@@ -46,3 +46,4 @@ electron-builder.yml
 next-env.d.ts
 
 .vercel
+public/zxing_reader.wasm

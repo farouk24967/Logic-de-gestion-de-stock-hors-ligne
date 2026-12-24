@@ -10,6 +10,7 @@ import { generateProductQRDataUrl } from "@/lib/utils"
 import { CameraScanner } from "@/components/camera-scanner"
 import { compressImage } from "@/lib/image"
 import { lookupBarcode, decodeBarcodeFromPhoto, displayName, contribuerCatalogue } from "@/lib/smartscan"
+import { useHardwareScanner } from "@/lib/hardware-scanner"
 import { parseScan, findProductByScan, buildProductFromScan, playBeep } from "@/lib/scan"
 import { Plus, Search, Edit3, Trash2, Package, Image, Copy, Upload, Download, X, Camera, QrCode, Printer, Download as DownloadIcon, Sparkles, Loader2 } from "lucide-react"
 
@@ -160,6 +161,13 @@ export default function ProductsPage() {
         : "Produit non reconnu automatiquement : complétez la fiche, puis enregistrez."
     )
   }
+
+  // Douchette : remplit le code-barres de la fiche ouverte, sinon retrouve ou crée le produit
+  useHardwareScanner((code) => {
+    if (dialogOpen && editing) setEditing({ ...editing, barcode: code })
+    else if (smartOpen) void smartFinish(code)
+    else handleScan(code)
+  })
 
   const handlePhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]

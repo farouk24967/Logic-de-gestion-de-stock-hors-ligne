@@ -22,6 +22,7 @@ function serveStatic(dir) {
     ".woff": "font/woff",
     ".woff2": "font/woff2",
     ".map": "application/json",
+    ".wasm": "application/wasm",
     ".txt": "text/plain; charset=utf-8",
   }
 

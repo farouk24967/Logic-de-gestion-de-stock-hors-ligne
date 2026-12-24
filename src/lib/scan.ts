@@ -48,7 +48,8 @@ export function parseScan(input: string): ParsedScan {
   }
 }
 
-const norm = (s: string) => s.trim().toLowerCase()
+// Un code UPC (12 chiffres) peut être lu avec un 0 devant (13 chiffres) selon le lecteur
+const norm = (s: string) => s.trim().toLowerCase().replace(/^0(\d{12})$/, "$1")
 
 /** Retrouve un produit existant par code-barres (prioritaire) puis par SKU. */
 export function findProductByScan(products: Product[], scan: ParsedScan): Product | undefined {

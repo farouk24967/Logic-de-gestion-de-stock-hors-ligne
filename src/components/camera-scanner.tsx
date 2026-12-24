@@ -1,17 +1,19 @@
 "use client"
 
-import { useEffect, useId, useRef, useState } from "react"
-import { Html5Qrcode, Html5QrcodeSupportedFormats } from "html5-qrcode"
+import { useEffect, useRef, useState } from "react"
+import { prepareZXingModule, readBarcodes, type ReaderOptions } from "zxing-wasm/reader"
 import { Loader2, X, CameraOff, RefreshCw } from "lucide-react"
 
-const FORMATS = [
-  Html5QrcodeSupportedFormats.QR_CODE,
-  Html5QrcodeSupportedFormats.EAN_13,
-  Html5QrcodeSupportedFormats.EAN_8,
-  Html5QrcodeSupportedFormats.UPC_A,
-  Html5QrcodeSupportedFormats.UPC_E,
-  Html5QrcodeSupportedFormats.CODE_128,
-]
+// Moteur embarqué dans l'application (voir scripts/copy-wasm.mjs) : aucun téléchargement.
+prepareZXingModule({ overrides: { locateFile: (file: string) => `/${file}` } })
+
+const READER: ReaderOptions = {
+  formats: ["QRCode", "EAN13", "EAN8", "UPCA", "UPCE", "Code128", "Code39", "ITF"],
+  tryHarder: true,
+  maxNumberOfSymbols: 1,
+}
+
+const CAMERA_KEY = "inventra_camera"
 
 type Props = {
   /** Appelé avec le texte décodé. */
@@ -47,7 +49,10 @@ function describeError(err: unknown): string {
 }
 
 export function CameraScanner({ onScan, onClose, continuous = false, cooldownMs = 1500, className = "" }: Props) {
-  const elementId = `camera-scanner-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const [cameras, setCameras] = useState<MediaDeviceInfo[]>([])
+  const [deviceId, setDeviceId] = useState("")
+  const [activeId, setActiveId] = useState("")
   const [status, setStatus] = useState<"starting" | "scanning" | "error">("starting")
   const [errorMsg, setErrorMsg] = useState("")
   const [attempt, setAttempt] = useState(0)
@@ -64,31 +69,21 @@ export function CameraScanner({ onScan, onClose, continuous = false, cooldownMs 
     let cancelled = false
     let handled = false
     let last = { code: "", at: 0 }
-
-    const scanner = new Html5Qrcode(elementId, {
-      verbose: false,
-      formatsToSupport: FORMATS,
-      useBarCodeDetectorIfSupported: true,
-    })
-
-    const config = {
-      fps: 10,
-      // Zone large : lit aussi bien les QR codes que les codes-barres.
-      qrbox: (w: number, h: number) => {
-        const width = Math.max(150, Math.floor(w * 0.85))
-        const height = Math.max(100, Math.min(Math.floor(h * 0.7), Math.floor(width * 0.65)))
-        return { width, height }
-      },
-    }
+    let stream: MediaStream | null = null
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const video = videoRef.current!
+    const canvas = document.createElement("canvas")
+    const ctx = canvas.getContext("2d", { willReadFrequently: true })!
 
     const onDecode = (text: string) => {
       const code = text.trim()
       if (!code || cancelled) return
       if (continuous) {
         const now = Date.now()
-        if (code === last.code && now - last.at < cooldownRef.current) return
+        const repeated = code === last.code && now - last.at < cooldownRef.current
+        // Tant que le même article reste devant la caméra, il n'est compté qu'une fois
         last = { code, at: now }
-        onScanRef.current(code)
+        if (!repeated) onScanRef.current(code)
       } else {
         if (handled) return
         handled = true
@@ -96,22 +91,52 @@ export function CameraScanner({ onScan, onClose, continuous = false, cooldownMs 
       }
     }
 
-    const stop = async () => {
-      try { if (scanner.isScanning) await scanner.stop() } catch { /* déjà arrêté */ }
-      try { scanner.clear() } catch { /* élément déjà retiré */ }
+    // Analyse l'image en pleine résolution (les barres fines disparaissent sur une image réduite)
+    const tick = async () => {
+      if (cancelled) return
+      if (video.videoWidth) {
+        canvas.width = video.videoWidth
+        canvas.height = video.videoHeight
+        ctx.drawImage(video, 0, 0)
+        try {
+          const [found] = await readBarcodes(ctx.getImageData(0, 0, canvas.width, canvas.height), READER)
+          if (found) onDecode(found.text)
+        } catch (err) {
+          if (!cancelled) {
+            setErrorMsg("Le lecteur de codes-barres n'a pas pu démarrer. " + ((err as Error)?.message ?? ""))
+            setStatus("error")
+          }
+          return
+        }
+      }
+      timer = setTimeout(tick, 120)
     }
 
-    const startPromise = (async () => {
+    const open = (video: MediaTrackConstraints) =>
+      navigator.mediaDevices.getUserMedia({ audio: false, video: { width: { ideal: 1920 }, height: { ideal: 1080 }, ...video } })
+
+    void (async () => {
       try {
+        const chosen = deviceId || localStorage.getItem(CAMERA_KEY) || ""
         try {
-          await scanner.start({ facingMode: "environment" }, config, onDecode, () => {})
+          stream = await open(chosen ? { deviceId: { exact: chosen } } : { facingMode: { ideal: "environment" } })
         } catch (first) {
-          // Pas de caméra arrière (ordinateur) : on prend la première caméra disponible.
-          const cameras = await Html5Qrcode.getCameras().catch(() => [])
-          if (cameras.length === 0) throw first
-          await scanner.start(cameras[0].id, config, onDecode, () => {})
+          if (!chosen) throw first
+          localStorage.removeItem(CAMERA_KEY) // caméra débranchée
+          stream = await open({})
         }
-        if (!cancelled) setStatus("scanning")
+        if (cancelled) { stream.getTracks().forEach((t) => t.stop()); return }
+        const track = stream.getVideoTracks()[0]
+        // Mise au point continue quand la caméra le permet
+        track.applyConstraints({ advanced: [{ focusMode: "continuous" } as MediaTrackConstraintSet] }).catch(() => {})
+        video.srcObject = stream
+        await video.play()
+        const all = await navigator.mediaDevices.enumerateDevices()
+        if (cancelled) return
+        setCameras(all.filter((d) => d.kind === "videoinput"))
+        setActiveId(track.getSettings().deviceId ?? "")
+        setStatus("scanning")
+        void tick()
       } catch (err) {
         if (!cancelled) {
           setErrorMsg(describeError(err))
@@ -122,9 +147,17 @@ export function CameraScanner({ onScan, onClose, continuous = false, cooldownMs 
 
     return () => {
       cancelled = true
-      void startPromise.then(stop)
+      clearTimeout(timer)
+      stream?.getTracks().forEach((t) => t.stop())
+      video.srcObject = null
     }
-  }, [elementId, continuous, attempt])
+  }, [continuous, attempt, deviceId])
+
+  const chooseCamera = (id: string) => {
+    localStorage.setItem(CAMERA_KEY, id)
+    setStatus("starting")
+    setDeviceId(id)
+  }
 
   const retry = () => {
     setStatus("starting")
@@ -134,7 +167,18 @@ export function CameraScanner({ onScan, onClose, continuous = false, cooldownMs 
 
   return (
     <div className={`relative rounded-xl overflow-hidden bg-black ${className}`}>
-      <div id={elementId} className="w-full min-h-[220px]" />
+      <video ref={videoRef} muted playsInline className="w-full min-h-[220px]" />
+
+      {status === "scanning" && cameras.length > 1 && (
+        <select
+          value={activeId}
+          onChange={(e) => chooseCamera(e.target.value)}
+          aria-label="Choisir la caméra"
+          className="absolute left-2 top-2 z-10 max-w-[70%] rounded-lg bg-black/60 px-2 py-1 text-xs text-white"
+        >
+          {cameras.map((c, i) => <option key={c.deviceId} value={c.deviceId}>{c.label || `Caméra ${i + 1}`}</option>)}
+        </select>
+      )}
 
       {status === "starting" && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/70 text-white">
@@ -160,7 +204,7 @@ export function CameraScanner({ onScan, onClose, continuous = false, cooldownMs 
 
       {status === "scanning" && (
         <p className="pointer-events-none absolute bottom-2 left-0 right-0 text-center text-xs text-white/80 drop-shadow">
-          Placez le QR code ou le code-barres dans le cadre
+          Montrez le code-barres bien à plat, à environ 15–25 cm
         </p>
       )}
 

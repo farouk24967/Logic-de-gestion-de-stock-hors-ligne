@@ -17,6 +17,7 @@ import { SyncStatusIndicator } from "@/components/sync-status"
 import { PharmaAlertsBanner } from "@/components/pharma-alerts"
 import { BackupReminder } from "@/components/backup-reminder"
 import { useT, useLang, useInitLang } from "@/lib/i18n"
+import { useHardwareScannerListener } from "@/lib/hardware-scanner"
 
 // Pages interdites selon le rôle (la restriction porte sur l'interface ; les données du compte sont partagées par l'équipe)
 const BLOCKED: Record<string, string[]> = {
@@ -37,6 +38,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const notifRef = useRef<HTMLDivElement>(null)
 
   const [storageReady, setStorageReady] = useState(false)
+
+  // Douchette : depuis n'importe quelle page, le code ouvre la page Scan
+  useHardwareScannerListener((code) => {
+    sessionStorage.setItem("inventra_pending_scan", code)
+    router.push("/scan/")
+  })
 
   useEffect(() => {
     initStorage().then(() => {

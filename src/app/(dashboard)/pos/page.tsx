@@ -10,6 +10,7 @@ import { lookupBarcode, displayName, contribuerCatalogue } from "@/lib/smartscan
 import { useData, useAuth, Product } from "@/lib/store"
 import { CameraScanner } from "@/components/camera-scanner"
 import { ScannerInput } from "@/components/scanner"
+import { useHardwareScanner } from "@/lib/hardware-scanner"
 import { parseScan, findProductByScan, buildProductFromScan, playBeep } from "@/lib/scan"
 import { TicketData, ticketToDataUrl, downloadTicketPDF, downloadTicketPNG, parseTicketQR, ticketNumber } from "@/lib/ticket"
 import { printInvoice } from "@/lib/invoice"
@@ -206,6 +207,8 @@ export default function POSPage() {
     }
     addToCart(product, true)
   }
+
+  useHardwareScanner(handleScan)
 
   const updateQty = (id: number, delta: number) => {
     const item = cartRef.current.find((i) => i.id === id)
