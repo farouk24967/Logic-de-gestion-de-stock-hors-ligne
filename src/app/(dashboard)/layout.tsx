@@ -48,7 +48,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   useEffect(() => {
     if (!storageReady || loading) return
     if (!user) {
-      window.location.href = "/login"
+      window.location.href = "/login/"
     } else {
       loadUserData(user.id)
     }
@@ -71,7 +71,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   )
   useEffect(() => { if (forbidden) router.replace("/") }, [forbidden, router])
 
-  if (!user || forbidden) return null
+  if (!user || forbidden) {
+    return <div className="min-h-screen flex items-center justify-center text-sm text-muted-foreground">Chargement…</div>
+  }
 
   const initials = user.username.slice(0, 2).toUpperCase()
   const unread = notifications.filter((n) => !n.read).length
@@ -229,7 +231,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
             <span className="text-sm text-muted-foreground hidden sm:block">{user.username}</span>
             <div className="h-8 w-8 rounded-full bg-primary/20 flex items-center justify-center text-sm font-medium">{initials}</div>
-            <button onClick={() => { logout(); window.location.href = "/login" }}
+            <button onClick={() => { logout(); window.location.href = "/login/" }}
               className="cursor-pointer h-8 w-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors" title="Déconnexion">
               <LogOut size={18} />
             </button>

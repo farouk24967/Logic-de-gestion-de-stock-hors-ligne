@@ -47,7 +47,7 @@ export default function SettingsPage() {
     localStorage.removeItem(`app_data_${user.id}`)
     localStorage.removeItem(`backup_app_data_${user.id}`)
     localStorage.removeItem("app_current_user")
-    if (ok) window.location.href = "/login"
+    if (ok) window.location.href = "/login/"
   }
 
   return (
