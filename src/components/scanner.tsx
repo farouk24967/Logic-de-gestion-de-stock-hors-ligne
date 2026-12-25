@@ -4,14 +4,6 @@ import { useState, useRef, useEffect, useCallback } from "react"
 import { BrowserMultiFormatReader } from "@zxing/library"
 import { Scan, Loader2, X } from "lucide-react"
 
-type ScannerProps = {
-  onScan: (code: string) => void
-  onError?: (err: string) => void
-  placeholder?: string
-  autoFocus?: boolean
-  listening?: boolean
-}
-
 export function ScannerInput({ onScan, placeholder = "Scannez ou tapez un code...", autoFocus = true }: { onScan: (code: string) => void; placeholder?: string; autoFocus?: boolean }) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [value, setValue] = useState("")
@@ -158,7 +150,6 @@ export function ScannerWebcam({ onScan, onClose }: { onScan: (code: string) => v
 
 export function useScanner() {
   const bufferRef = useRef("")
-  const lastTimeRef = useRef(0)
 
   const startListening = useCallback((onScan: (code: string) => void) => {
     const handleKeyDown = (e: KeyboardEvent) => {

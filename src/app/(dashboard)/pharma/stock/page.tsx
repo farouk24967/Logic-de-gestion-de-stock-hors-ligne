@@ -9,11 +9,11 @@ import { Input } from "@/components/ui/input"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog"
 import { downloadCSV, stamp } from "@/lib/export"
 import { useT } from "@/lib/i18n"
-import { Search, Plus, AlertTriangle, Edit, Trash2, Pill, Check, Download, XCircle } from "lucide-react"
+import { Search, Plus, AlertTriangle, Edit, Trash2, Check, Download, XCircle } from "lucide-react"
 
 export default function PharmaStockPage() {
   const t = useT()
-  const { pharmaStock, suppliers, addPharmaStock, updatePharmaStockQuantite, deletePharmaStock } = useData()
+  const { pharmaStock, addPharmaStock, updatePharmaStockQuantite, deletePharmaStock } = useData()
   const [searchTerm, setSearchTerm] = useState("")
   
   // Ref data

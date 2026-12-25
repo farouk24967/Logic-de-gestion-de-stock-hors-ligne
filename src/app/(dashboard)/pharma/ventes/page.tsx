@@ -5,11 +5,11 @@ import { useData, PharmaStock } from "@/lib/store"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog"
 import { downloadCSV, stamp } from "@/lib/export"
 import { printInvoice } from "@/lib/invoice"
 import { useT, useLang } from "@/lib/i18n"
-import { Search, Plus, FileText, ShoppingCart, Trash2, Calendar } from "lucide-react"
+import { Search, FileText, ShoppingCart, Trash2, Calendar } from "lucide-react"
 
 export default function PharmaVentesPage() {
   const t = useT()

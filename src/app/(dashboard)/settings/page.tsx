@@ -10,7 +10,7 @@ import { Package, User, Camera, Globe, Mail, ExternalLink, MessageCircle, Share2
 
 export default function SettingsPage() {
   const router = useRouter()
-  const { user, logout, deleteAccount } = useAuth()
+  const { user, deleteAccount } = useAuth()
   const { settings, updateSettings } = useData()
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [form, setForm] = useState<StoreSettings>({ ...settings })
@@ -22,17 +22,6 @@ export default function SettingsPage() {
     updateSettings(form)
     setSaved(true)
     setTimeout(() => setSaved(false), 2000)
-  }
-
-  const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = (e.target as HTMLInputElement).files?.[0]
-    if (!file) return
-    const reader = new FileReader()
-    reader.onload = () => {
-      const url = reader.result as string
-      setForm({ ...form, logo: url })
-    }
-    reader.readAsDataURL(file)
   }
 
   const handleProfilePic = (e: React.ChangeEvent<HTMLInputElement>) => {

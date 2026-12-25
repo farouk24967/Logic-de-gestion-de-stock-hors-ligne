@@ -6,8 +6,8 @@ import { Button } from "@/components/ui/button"
 import { useAuth, useData } from "@/lib/store"
 import {
   Package, Users, Truck, Briefcase, ShoppingCart, FileText, Tag,
-  TrendingDown, Percent, Bell, Download, Upload, AlertTriangle,
-  CheckCircle, UtensilsCrossed, Sofa, Globe, Warehouse, Factory,
+  TrendingDown, Percent, Bell, Download, Upload,
+  UtensilsCrossed, Sofa, Globe, Warehouse, Factory,
   Activity, Server, Hash
 } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
@@ -36,8 +36,6 @@ const ENTRIES: { key: keyof ReturnType<typeof useData.getState>; label: string; 
 export default function DatabasePage() {
   const { user } = useAuth()
   const data = useData()
-  const [importStatus, setImportStatus] = useState<"idle" | "success" | "error">("idle")
-  const [importMsg, setImportMsg] = useState("")
   const [expandedSection, setExpandedSection] = useState<string | null>(null)
 
   const count = (key: string) => {
@@ -65,36 +63,9 @@ export default function DatabasePage() {
     URL.revokeObjectURL(a.href)
   }
 
+  // L'import passe par la page Sauvegarde, qui permet de choisir ce qui est restauré
   const importBackup = () => {
-    const input = document.createElement("input")
-    input.type = "file"
-    input.accept = ".json"
-    input.onchange = (e) => {
-      const file = (e.target as HTMLInputElement).files?.[0]
-      if (!file) return
-      const reader = new FileReader()
-      reader.onload = () => {
-        try {
-          const d = JSON.parse(reader.result as string)
-          if (!confirm("Importer cette sauvegarde va REMPLACER toutes les données actuelles. Continuer ?")) return
-          if (d.users) localStorage.setItem("app_users", JSON.stringify(d.users))
-          if (d.passwords) localStorage.setItem("app_passwords", JSON.stringify(d.passwords))
-          if (d.currentUser) localStorage.setItem("app_current_user", JSON.stringify(d.currentUser))
-          Object.keys(d).forEach((k) => {
-            if (k.startsWith("app_data_")) localStorage.setItem(k, JSON.stringify(d[k]))
-          })
-          setImportStatus("success")
-          setImportMsg("Données importées avec succès ! Rechargement...")
-          setTimeout(() => window.location.href = "/", 1500)
-        } catch {
-          setImportStatus("error")
-          setImportMsg("Fichier de sauvegarde invalide.")
-          setTimeout(() => { setImportStatus("idle"); setImportMsg("") }, 3000)
-        }
-      }
-      reader.readAsText(file)
-    }
-    input.click()
+    window.location.href = "/sauvegarde/"
   }
 
   const totalItems = ENTRIES.reduce((sum, e) => sum + count(e.key), 0)
@@ -118,22 +89,6 @@ export default function DatabasePage() {
         </div>
       </div>
 
-      {importStatus === "success" && (
-        <Card className="border-green-200 bg-green-50/50 dark:border-green-800 dark:bg-green-900/10">
-          <CardContent className="flex items-center gap-3 p-4">
-            <CheckCircle className="h-5 w-5 text-green-500 flex-shrink-0" />
-            <p className="text-sm font-medium text-green-700 dark:text-green-300">{importMsg}</p>
-          </CardContent>
-        </Card>
-      )}
-      {importStatus === "error" && (
-        <Card className="border-red-200 bg-red-50/50 dark:border-red-800 dark:bg-red-900/10">
-          <CardContent className="flex items-center gap-3 p-4">
-            <AlertTriangle className="h-5 w-5 text-red-500 flex-shrink-0" />
-            <p className="text-sm text-red-600 dark:text-red-400">{importMsg}</p>
-          </CardContent>
-        </Card>
-      )}
 
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
         {ENTRIES.map((entry) => {
