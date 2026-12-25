@@ -1,5 +1,6 @@
 "use client"
 
+import { PRESET_CATEGORIES, normCat } from "@/lib/smartsources"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -14,6 +15,19 @@ export default function CategoriesPage() {
   const { categories, addCategory, updateCategory, deleteCategory, products } = useData()
   const [editing, setEditing] = useState<Category | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
+  const [presetMsg, setPresetMsg] = useState("")
+
+  // Ajoute les catégories de commerce courantes (livres, électroménager, vêtements, chaussures…) sans doublon
+  const addPresets = () => {
+    const have = new Set(categories.map((c) => normCat(c.name)))
+    let n = 0
+    for (const p of PRESET_CATEGORIES) {
+      if (have.has(normCat(p.name))) continue
+      addCategory({ id: Date.now() + n, name: p.name, description: "", color: p.color })
+      n++
+    }
+    setPresetMsg(n ? `${n} catégories ajoutées.` : "Toutes les catégories standard existent déjà.")
+  }
 
   const openAdd = () => {
     setEditing({ id: Date.now(), name: "", description: "", color: COLORS[0] })
@@ -40,8 +54,12 @@ export default function CategoriesPage() {
         <div>
           <h2 className="text-3xl font-bold tracking-tight">Catégories</h2>
           <p className="text-muted-foreground mt-1">Gérez vos catégories de produits.</p>
+          {presetMsg && <p className="text-sm text-green-600 mt-1">{presetMsg}</p>}
         </div>
-        <Button onClick={openAdd} className="gap-2"><Plus size={16} />Nouvelle Catégorie</Button>
+        <div className="flex gap-2 flex-wrap">
+          <Button variant="outline" onClick={addPresets}>Catégories standard</Button>
+          <Button onClick={openAdd} className="gap-2"><Plus size={16} />Nouvelle Catégorie</Button>
+        </div>
       </div>
 
       <div className="grid gap-4 md:grid-cols-3 lg:grid-cols-4">

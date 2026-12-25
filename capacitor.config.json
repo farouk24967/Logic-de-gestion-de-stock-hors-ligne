@@ -2,5 +2,12 @@
   "appId": "com.inventra.horsligne",
   "appName": "Inventra",
   "webDir": "out",
-  "server": { "androidScheme": "https" }
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    }
+  }
 }

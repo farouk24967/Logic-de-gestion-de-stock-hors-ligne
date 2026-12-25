@@ -10,6 +10,7 @@ import { generateProductQRDataUrl } from "@/lib/utils"
 import { CameraScanner } from "@/components/camera-scanner"
 import { compressImage } from "@/lib/image"
 import { lookupBarcode, decodeBarcodeFromPhoto, displayName, contribuerCatalogue } from "@/lib/smartscan"
+import { PRESET_CATEGORIES, normCat } from "@/lib/smartsources"
 import { parseScan, findProductByScan, buildProductFromScan, playBeep } from "@/lib/scan"
 import { Plus, Search, Edit3, Trash2, Package, Image, Copy, Upload, Download, X, Camera, QrCode, Printer, Download as DownloadIcon, Sparkles, Loader2 } from "lucide-react"
 
@@ -44,6 +45,8 @@ export default function ProductsPage() {
   const [smartOpen, setSmartOpen] = useState(false)
   const [smartMode, setSmartMode] = useState<"choice" | "camera">("choice")
   const [smartBusy, setSmartBusy] = useState("")
+  // Type de produit choisi à l'avance : sert de catégorie quand le produit n'est pas reconnu (vêtements, chaussures, articles locaux…)
+  const [smartType, setSmartType] = useState("")
   const photoRef = useRef<HTMLInputElement>(null)
 
   const openQr = async (product: Product) => {
@@ -130,6 +133,15 @@ export default function ProductsPage() {
     openEdit(created, "Nouveau produit ajouté automatiquement. Complétez le nom, le prix et le stock, puis enregistrez.")
   }
 
+  // Crée la catégorie si elle n'existe pas encore (couleur prédéfinie pour les catégories standard)
+  const ensureCategory = (name: string) => {
+    if (!name) return
+    const st = useData.getState()
+    if (st.categories.some((c) => normCat(c.name) === normCat(name))) return
+    const preset = PRESET_CATEGORIES.find((c) => normCat(c.name) === normCat(name))
+    st.addCategory({ id: Date.now(), name, description: "", color: preset?.color ?? "#6366f1" })
+  }
+
   // Smart Scan : reconnaît le produit (code-barres) et préremplit la fiche ; le commerçant vérifie et valide.
   const smartFinish = async (code: string, photo?: File) => {
     const state = useData.getState()
@@ -142,14 +154,16 @@ export default function ProductsPage() {
     }
     setSmartBusy("Recherche du produit…")
     const info = scan.barcode && !scan.extra ? await lookupBarcode(scan.barcode) : null
-    const base = buildProductFromScan(scan, state.getNextProductId(), state.generateSku(info?.category || ""))
+    const cat = info?.category || smartType
+    ensureCategory(cat)
+    const base = buildProductFromScan(scan, state.getNextProductId(), state.generateSku(cat))
     let image = info?.image || ""
     if (!image && photo) {
       try { image = await compressImage(photo) } catch { /* photo illisible : on continue sans image */ }
     }
     const filled: Product = info
-      ? { ...base, name: displayName(info), category: info.category || base.category, image, images: image ? [image] : [], barcode: info.barcode, notes: info.brand ? `Marque : ${info.brand}` : "" }
-      : { ...base, image, images: image ? [image] : [] }
+      ? { ...base, name: displayName(info), category: cat || base.category, image, images: image ? [image] : [], barcode: info.barcode, notes: info.detail ?? (info.brand ? `Marque : ${info.brand}` : "") }
+      : { ...base, category: cat || base.category, image, images: image ? [image] : [] }
     setSmartBusy("")
     setSmartOpen(false)
     playBeep("ok")
@@ -343,7 +357,15 @@ export default function ProductsPage() {
             <CameraScanner onScan={(c) => smartFinish(c)} onClose={() => setSmartMode("choice")} className="mx-auto" />
           ) : (
             <div className="space-y-3">
-              <p className="text-sm text-muted-foreground">Scannez un code-barres ou photographiez le produit : la fiche est préremplie, vous vérifiez et validez.</p>
+              <p className="text-sm text-muted-foreground">Scannez un code-barres ou photographiez le produit : la fiche est préremplie, vous vérifiez et validez. Livres, électroménager, fournitures, vêtements, chaussures et alimentation sont reconnus.</p>
+              <label className="block space-y-1 text-sm">
+                <span className="text-muted-foreground">Type de produit (si le produit n&apos;est pas reconnu)</span>
+                <select value={smartType} onChange={(e) => setSmartType(e.target.value)}
+                  className="w-full h-9 px-3 text-sm rounded-md border bg-background/50 focus:outline-none focus:ring-1 focus:ring-primary">
+                  <option value="">Automatique</option>
+                  {PRESET_CATEGORIES.map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}
+                </select>
+              </label>
               <Button className="w-full gap-2" onClick={() => setSmartMode("camera")}><Camera size={16} />Scanner le code-barres</Button>
               <Button variant="outline" className="w-full gap-2" onClick={() => photoRef.current?.click()}><Image size={16} />Prendre / choisir une photo</Button>
             </div>
