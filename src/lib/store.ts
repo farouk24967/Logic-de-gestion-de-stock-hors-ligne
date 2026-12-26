@@ -1,6 +1,7 @@
 "use client"
 
 import { create } from "zustand"
+import type { ProductKind } from "./product-kinds"
 import { isSupabaseConfigured, fetchUserData, saveUserDataToSupabase } from "./supabase"
 import { knownUsername, verifyLocalLogin } from "./localauth"
 import { localdbGet, localdbSave, localdbDelete, enqueueSyncRequest, drainSyncQueue } from "./localdb"
@@ -85,6 +86,10 @@ export type Product = {
   cost_price: number; selling_price: number; stock: number; min_stock: number
   image: string; images: string[]; notes: string; tags: string[]
   status: "active" | "draft" | "archived"
+  /** Date de péremption (AAAA-MM-JJ) et numéro de lot, optionnels */
+  expiry?: string; lot?: string
+  /** Type de produit (vêtements, chaussures, aliment, voiture, moto…) et ses informations propres */
+  kind?: ProductKind; attrs?: Record<string, string>
 }
 
 export type Customer = {
