@@ -12,40 +12,7 @@ import { Plus, Edit3, Trash2, Tag } from "lucide-react"
 const COLORS = ["#6366f1", "#ec4899", "#22c55e", "#f59e0b", "#ef4444", "#06b6d4", "#8b5cf6", "#14b8a6", "#f97316", "#6b7280"]
 
 export default function CategoriesPage() {
-  const { categories, addCategory, updateCategory, deleteCategory, products, settings, updateSettings } = useData()
-  const [pickOpen, setPickOpen] = useState(false)
-  const [picked, setPicked] = useState<Set<string>>(new Set())
-
-  const pickNames = () => {
-    const names = new Map<string, string>()
-    for (const p of PRESET_CATEGORIES) names.set(normCat(p.name), p.name)
-    for (const c of categories) names.set(normCat(c.name), c.name)
-    return [...names.entries()]
-  }
-  const openPick = () => { setPicked(new Set(categories.map((c) => normCat(c.name)))); setPickOpen(true) }
-  // Applique le choix : ajoute les cochées, retire les décochées (sauf celles qui ont déjà des produits), puis verrouille
-  const applyPick = () => {
-    const kept: string[] = []
-    // eslint-disable-next-line react-hooks/purity -- appelé dans un clic, pas pendant le rendu
-    const base = Date.now()
-    for (const c of categories) {
-      const k = normCat(c.name)
-      if (picked.has(k)) continue
-      if (products.some((p) => p.category === c.name)) { kept.push(c.name); continue }
-      deleteCategory(c.id)
-    }
-    const have = new Set(categories.map((c) => normCat(c.name)))
-    let n = 0
-    for (const k of picked) {
-      if (have.has(k)) continue
-      const preset = PRESET_CATEGORIES.find((p) => normCat(p.name) === k)
-      if (!preset) continue
-      addCategory({ id: base + n++, name: preset.name, description: "", color: preset.color })
-    }
-    updateSettings({ ...settings, categoriesChosen: true })
-    setPickOpen(false)
-    setPresetMsg(kept.length ? `Catégories enregistrées. Gardées car utilisées : ${kept.join(", ")}.` : "Vos catégories sont enregistrées : seules celles-ci seront utilisées.")
-  }
+  const { categories, addCategory, updateCategory, deleteCategory, products, settings } = useData()
   const [editing, setEditing] = useState<Category | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
   const [presetMsg, setPresetMsg] = useState("")
@@ -90,7 +57,6 @@ export default function CategoriesPage() {
           {presetMsg && <p className="text-sm text-green-600 mt-1">{presetMsg}</p>}
         </div>
         <div className="flex gap-2 flex-wrap">
-          <Button variant="outline" onClick={openPick}>Choisir mes catégories</Button>
           {!settings.categoriesChosen && <Button variant="outline" onClick={addPresets}>Catégories standard</Button>}
           <Button onClick={openAdd} className="gap-2"><Plus size={16} />Nouvelle Catégorie</Button>
         </div>
@@ -122,25 +88,6 @@ export default function CategoriesPage() {
           )
         })}
       </div>
-
-      <Dialog open={pickOpen} onOpenChange={setPickOpen}>
-        <DialogContent>
-          <DialogHeader><DialogTitle>Choisir mes catégories</DialogTitle></DialogHeader>
-          <p className="text-sm text-muted-foreground">Cochez uniquement celles dont vous avez besoin. Le logiciel n&apos;utilisera que celles-ci (vous pouvez toujours en ajouter à la main).</p>
-          <div className="grid grid-cols-2 gap-2 max-h-72 overflow-y-auto py-2">
-            {pickNames().map(([k, name]) => (
-              <label key={k} className="flex items-center gap-2 text-sm p-2 rounded-md border cursor-pointer hover:bg-muted/50">
-                <input type="checkbox" checked={picked.has(k)} onChange={() => setPicked((s) => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n })} />
-                {name}
-              </label>
-            ))}
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setPickOpen(false)}>Annuler</Button>
-            <Button onClick={applyPick}>Enregistrer</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent>
