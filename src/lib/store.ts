@@ -254,6 +254,8 @@ export type StoreSettings = {
   features?: Partial<Record<FeatureKey, boolean>>
   /** Le commerçant a choisi ses catégories : plus aucune catégorie n'est créée automatiquement */
   categoriesChosen?: boolean
+  /** Page de bienvenue déjà passée (ou ignorée) */
+  welcomed?: boolean
   onboarded: boolean
 }
 

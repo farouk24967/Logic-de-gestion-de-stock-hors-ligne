@@ -38,6 +38,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const notifRef = useRef<HTMLDivElement>(null)
 
   const [storageReady, setStorageReady] = useState(false)
+  const [loaded, setLoaded] = useState(false)
 
   useEffect(() => {
     initStorage().then(() => {
@@ -52,9 +53,15 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       // Navigation interne (pas de rechargement) : l'application Android ne sait servir que la page d'accueil en accès direct
       router.replace("/login/")
     } else {
-      loadUserData(user.id)
+      loadUserData(user.id).then(() => setLoaded(true))
     }
   }, [user, loading, loadUserData, storageReady, router])
+
+  // Première connexion de chaque compte propriétaire : page de bienvenue (une seule fois, le réglage est ensuite enregistré)
+  useEffect(() => {
+    if (!loaded || !user || (user.role ?? "proprietaire") !== "proprietaire") return
+    if (data.settings && data.settings.welcomed !== true && pathname !== "/bienvenue" && pathname !== "/bienvenue/") router.replace("/bienvenue/")
+  }, [loaded, user, data.settings, pathname, router])
 
   // Filet de sécurité : si le chargement dure trop, on propose d'aller à la connexion
   const [slow, setSlow] = useState(false)
