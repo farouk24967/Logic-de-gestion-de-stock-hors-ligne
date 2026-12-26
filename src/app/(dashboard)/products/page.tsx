@@ -25,7 +25,7 @@ function emptyProduct(id: number): Product {
 }
 
 export default function ProductsPage() {
-  const { products, categories, addProduct, updateProduct, deleteProduct, generateSku, generateBarcode } = useData()
+  const { settings, products, categories, addProduct, updateProduct, deleteProduct, generateSku, generateBarcode } = useData()
   const [search, setSearch] = useState("")
   const [editing, setEditing] = useState<Product | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
@@ -141,6 +141,7 @@ export default function ProductsPage() {
   const ensureCategory = (name: string) => {
     if (!name) return
     const st = useData.getState()
+    if (st.settings.categoriesChosen) return // catégories choisies par le commerçant : on n'en crée pas d'autres
     if (st.categories.some((c) => normCat(c.name) === normCat(name))) return
     const preset = PRESET_CATEGORIES.find((c) => normCat(c.name) === normCat(name))
     st.addCategory({ id: Date.now(), name, description: "", color: preset?.color ?? "#6366f1" })
@@ -158,7 +159,11 @@ export default function ProductsPage() {
     }
     setSmartBusy("Recherche du produit…")
     const info = scan.barcode && !scan.extra ? await lookupBarcode(scan.barcode) : null
-    const cat = info?.category || smartType
+    // Catégories choisies : on ne garde que celle qui existe déjà chez le commerçant, sinon on laisse vide
+    const rawCat = info?.category || smartType
+    const cat = useData.getState().settings.categoriesChosen
+      ? (useData.getState().categories.find((c) => normCat(c.name) === normCat(rawCat))?.name ?? "")
+      : rawCat
     ensureCategory(cat)
     const base = buildProductFromScan(scan, state.getNextProductId(), state.generateSku(cat))
     let image = info?.image || ""
@@ -367,7 +372,7 @@ export default function ProductsPage() {
                 <select value={smartType} onChange={(e) => setSmartType(e.target.value)}
                   className="w-full h-9 px-3 text-sm rounded-md border bg-background/50 focus:outline-none focus:ring-1 focus:ring-primary">
                   <option value="">Automatique</option>
-                  {PRESET_CATEGORIES.map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}
+                  {(settings.categoriesChosen ? categories : PRESET_CATEGORIES).map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}
                 </select>
               </label>
               <Button className="w-full gap-2" onClick={() => setSmartMode("camera")}><Camera size={16} />Scanner le code-barres</Button>
