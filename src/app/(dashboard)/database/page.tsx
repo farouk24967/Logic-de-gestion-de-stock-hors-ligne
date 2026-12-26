@@ -1,5 +1,6 @@
 "use client"
 
+import { exportBackup as exportBackupFile, importBackup as importBackupFile } from "@/lib/backup"
 import { useState } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -45,54 +46,32 @@ export default function DatabasePage() {
     return Array.isArray(v) ? v.length : 0
   }
 
-  const exportAll = () => {
-    const exportData: Record<string, unknown> = {
-      users: JSON.parse(localStorage.getItem("app_users") || "[]"),
-      passwords: JSON.parse(localStorage.getItem("app_passwords") || "{}"),
-      currentUser: JSON.parse(localStorage.getItem("app_current_user") || "null"),
+  const exportAll = async () => {
+    try {
+      const name = await exportBackupFile(user?.username || "")
+      setImportStatus("success"); setImportMsg(`Sauvegarde créée : ${name}`)
+    } catch (e) {
+      setImportStatus("error"); setImportMsg(e instanceof Error ? e.message : "Échec de la sauvegarde.")
     }
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i)
-      if (k?.startsWith("app_data_")) {
-        try { exportData[k] = JSON.parse(localStorage.getItem(k) || "{}") } catch {}
-      }
-    }
-    const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: "application/json" })
-    const a = document.createElement("a")
-    a.href = URL.createObjectURL(blob)
-    a.download = `inventra-sauvegarde-${new Date().toISOString().split("T")[0]}.json`
-    a.click()
-    URL.revokeObjectURL(a.href)
+    setTimeout(() => { setImportStatus("idle"); setImportMsg("") }, 4000)
   }
 
   const importBackup = () => {
     const input = document.createElement("input")
     input.type = "file"
-    input.accept = ".json"
-    input.onchange = (e) => {
+    input.accept = ".json,application/json"
+    input.onchange = async (e) => {
       const file = (e.target as HTMLInputElement).files?.[0]
       if (!file) return
-      const reader = new FileReader()
-      reader.onload = () => {
-        try {
-          const d = JSON.parse(reader.result as string)
-          if (!confirm("Importer cette sauvegarde va REMPLACER toutes les données actuelles. Continuer ?")) return
-          if (d.users) localStorage.setItem("app_users", JSON.stringify(d.users))
-          if (d.passwords) localStorage.setItem("app_passwords", JSON.stringify(d.passwords))
-          if (d.currentUser) localStorage.setItem("app_current_user", JSON.stringify(d.currentUser))
-          Object.keys(d).forEach((k) => {
-            if (k.startsWith("app_data_")) localStorage.setItem(k, JSON.stringify(d[k]))
-          })
-          setImportStatus("success")
-          setImportMsg("Données importées avec succès ! Rechargement...")
-          setTimeout(() => window.location.href = "/", 1500)
-        } catch {
-          setImportStatus("error")
-          setImportMsg("Fichier de sauvegarde invalide.")
-          setTimeout(() => { setImportStatus("idle"); setImportMsg("") }, 3000)
-        }
+      if (!confirm("Importer cette sauvegarde va REMPLACER toutes les données actuelles. Continuer ?")) return
+      try {
+        await importBackupFile(file)
+        setImportStatus("success"); setImportMsg("Données importées avec succès ! Rechargement...")
+        setTimeout(() => { window.location.href = "/" }, 1500)
+      } catch (err) {
+        setImportStatus("error"); setImportMsg(err instanceof Error ? err.message : "Fichier de sauvegarde invalide.")
+        setTimeout(() => { setImportStatus("idle"); setImportMsg("") }, 3000)
       }
-      reader.readAsText(file)
     }
     input.click()
   }

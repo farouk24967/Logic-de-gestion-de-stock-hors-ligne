@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { useState, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -241,63 +242,8 @@ export default function SettingsPage() {
             <CardTitle className="flex items-center gap-2"><Download className="h-5 w-5 text-primary" />Sauvegarde & Restauration</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <p className="text-sm text-muted-foreground">Exportez vos données pour les sauvegarder ou importez une sauvegarde existante.</p>
-            <div className="flex flex-wrap gap-3">
-              <Button variant="outline" className="gap-2" onClick={() => {
-                const data = {
-                  users: JSON.parse(localStorage.getItem("app_users") || "[]"),
-                  passwords: JSON.parse(localStorage.getItem("app_passwords") || "{}"),
-                  currentUser: JSON.parse(localStorage.getItem("app_current_user") || "null"),
-                }
-                const userKeys: string[] = []
-                for (let i = 0; i < localStorage.length; i++) {
-                  const k = localStorage.key(i)
-                  if (k?.startsWith("app_data_")) userKeys.push(k)
-                }
-                userKeys.forEach((k) => {
-                  try { (data as unknown as Record<string, unknown>)[k] = JSON.parse(localStorage.getItem(k) || "{}") } catch {}
-                })
-                const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" })
-                const url = URL.createObjectURL(blob)
-                const a = document.createElement("a")
-                a.href = url
-                a.download = `inventra-backup-${new Date().toISOString().split("T")[0]}.json`
-                a.click()
-                URL.revokeObjectURL(url)
-              }}>
-                <Download size={16} /> Exporter (JSON)
-              </Button>
-              <Button variant="outline" className="gap-2" onClick={() => {
-                const input = document.createElement("input")
-                input.type = "file"
-                input.accept = ".json"
-                input.onchange = (e) => {
-                  const file = (e.target as HTMLInputElement).files?.[0]
-                  if (!file) return
-                  const reader = new FileReader()
-                  reader.onload = () => {
-                    try {
-                      const data = JSON.parse(reader.result as string)
-                      if (!confirm("Importer cette sauvegarde va REMPLACER toutes les données actuelles. Continuer ?")) return
-                      if (data.users) localStorage.setItem("app_users", JSON.stringify(data.users))
-                      if (data.passwords) localStorage.setItem("app_passwords", JSON.stringify(data.passwords))
-                      if (data.currentUser) localStorage.setItem("app_current_user", JSON.stringify(data.currentUser))
-                      Object.keys(data).forEach((k) => {
-                        if (k.startsWith("app_data_")) localStorage.setItem(k, JSON.stringify(data[k]))
-                      })
-                      alert("✅ Données importées avec succès ! Redémarrage recommandé.")
-                      window.location.href = "/"
-                    } catch {
-                      alert("❌ Fichier de sauvegarde invalide.")
-                    }
-                  }
-                  reader.readAsText(file)
-                }
-                input.click()
-              }}>
-                <Upload size={16} /> Importer (JSON)
-              </Button>
-            </div>
+            <p className="text-sm text-muted-foreground">Créez un fichier de sauvegarde complet de vos données, ou restaurez-en un, depuis la page Sauvegarde.</p>
+            <Link href="/sauvegarde"><Button variant="outline" className="gap-2"><Download size={16} /> Ouvrir la page Sauvegarde</Button></Link>
           </CardContent>
         </Card>
 
@@ -307,9 +253,9 @@ export default function SettingsPage() {
             <CardTitle className="flex items-center gap-2 text-destructive"><Trash2 className="h-5 w-5" />Zone de Danger</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-sm text-muted-foreground mb-3">Supprimer votre compte efface toutes vos données. Action irréversible.</p>
+            <p className="text-sm text-muted-foreground mb-3">Efface toutes les données de ce compte sur cet appareil (produits, ventes, clients…). Votre identifiant reste valable. Action irréversible : faites d'abord une sauvegarde.</p>
             {!showDeleteConfirm ? (
-              <Button variant="destructive" onClick={() => setShowDeleteConfirm(true)}>Supprimer mon compte</Button>
+              <Button variant="destructive" onClick={() => setShowDeleteConfirm(true)}>Effacer toutes mes données</Button>
             ) : (
               <div className="flex items-center gap-3">
                 <span className="text-sm font-medium text-destructive">Êtes-vous sûr ?</span>

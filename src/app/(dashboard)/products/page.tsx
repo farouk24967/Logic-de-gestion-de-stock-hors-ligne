@@ -9,6 +9,7 @@ import { useData, Product } from "@/lib/store"
 import { generateProductQRDataUrl } from "@/lib/utils"
 import { CameraScanner } from "@/components/camera-scanner"
 import { compressImage } from "@/lib/image"
+import { saveFile, isNativeApp } from "@/lib/files"
 import { lookupBarcode, decodeBarcodeFromPhoto, displayName, contribuerCatalogue } from "@/lib/smartscan"
 import { PRESET_CATEGORIES, normCat } from "@/lib/smartsources"
 import { parseScan, findProductByScan, buildProductFromScan, playBeep } from "@/lib/scan"
@@ -58,6 +59,7 @@ export default function ProductsPage() {
   }
 
   const printQr = () => {
+    if (isNativeApp()) { downloadQr(); return } // téléphone : pas d'impression directe, on enregistre l'image
     const w = window.open("", "_blank")
     if (!w) return
     w.document.write(`<!DOCTYPE html><html><head><title>QR - ${qrProduct?.name}</title>
@@ -80,10 +82,8 @@ export default function ProductsPage() {
   }
 
   const downloadQr = () => {
-    const a = document.createElement("a")
-    a.href = qrDataUrl
-    a.download = `QR_${qrProduct?.name.replace(/\s+/g, "_") || "produit"}.png`
-    a.click()
+    const name = `QR_${qrProduct?.name.replace(/\s+/g, "_") || "produit"}.png`
+    fetch(qrDataUrl).then((r) => r.blob()).then((b) => saveFile(b, name)).catch(() => {})
   }
 
   const filtered = products.filter((p) => {
@@ -285,10 +285,7 @@ export default function ProductsPage() {
     )
     const csv = [...headers, ...rows].join("\n")
     const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" })
-    const a = document.createElement("a")
-    a.href = URL.createObjectURL(blob)
-    a.download = `produits_${new Date().toISOString().split("T")[0]}.csv`
-    a.click()
+    void saveFile(blob, `produits_${new Date().toISOString().split("T")[0]}.csv`)
   }
 
   const importCsv = () => {

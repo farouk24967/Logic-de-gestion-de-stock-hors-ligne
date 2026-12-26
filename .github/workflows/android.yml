@@ -33,6 +33,9 @@ jobs:
               s = s.replace("<application", '<uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />\n    <application', 1)
           open(p, "w", encoding="utf-8").write(s)
           PY
+      - name: Icône de l'application
+        continue-on-error: true
+        run: npx --yes @capacitor/assets generate --android
       - run: npx cap sync android
       - name: Construire l'APK
         working-directory: android
