@@ -292,7 +292,19 @@ export type Job = {
   stockApplied?: boolean
 }
 
-export type ExtraModule = "interventions" | "location"
+/** Code, licence, abonnement ou carte cadeau vendu une seule fois (produits numériques) */
+export type DigitalCode = {
+  _updatedAt?: number
+  id: number; productId: number; productName: string
+  code: string
+  status: "disponible" | "réservé" | "vendu"
+  /** Date de validité (AAAA-MM-JJ) : passée, le code n'est plus vendable */
+  expiry?: string
+  client?: string; soldAt?: string
+  history: { date: string; action: string }[]
+}
+
+export type ExtraModule = "interventions" | "location" | "codes"
 
 type UserData = {
   lastSync?: number;
@@ -303,6 +315,7 @@ type UserData = {
   notifications: Notification[]; settings: StoreSettings
   nextProductId: number
   jobs: Job[]
+  codes: DigitalCode[]
   menuItems: MenuItem[]; tables: Table[]
   ecomChannels: EcomChannel[]; reorderRules: ReorderRule[]
   warehouses: Warehouse[]; shipments: Shipment[]
@@ -328,6 +341,8 @@ type DataState = {
   warehouses: Warehouse[]; shipments: Shipment[]
   serialBatches: SerialBatch[]; boms: BOM[]
   jobs: Job[]
+  codes: DigitalCode[]
+  addCode: (c: DigitalCode) => void; updateCode: (c: DigitalCode) => void; deleteCode: (id: number) => void
   addJob: (j: Job) => void; updateJob: (j: Job) => void; deleteJob: (id: number) => void
   loadUserData: (userId: string) => Promise<void>
   addProduct: (p: Product) => void; updateProduct: (p: Product) => void; deleteProduct: (id: number) => void
@@ -379,6 +394,7 @@ const EMPTY_DATA: UserData = {
   settings: { ...DEFAULT_SETTINGS },
   nextProductId: 1,
   jobs: [],
+  codes: [],
   menuItems: [], tables: [],
   ecomChannels: [], reorderRules: [],
   warehouses: [], shipments: [],
@@ -506,6 +522,7 @@ function mergeUserData(local: UserData, remote: UserData): UserData {
   merged.expenses = mergeArray('expenses', local.expenses, remote.expenses);
   merged.coupons = mergeArray('coupons', local.coupons, remote.coupons);
   merged.jobs = mergeArray('jobs', local.jobs || [], remote.jobs || []);
+  merged.codes = mergeArray('codes', local.codes || [], remote.codes || []);
   merged.notifications = mergeArray('notifications', local.notifications, remote.notifications);
   merged.menuItems = mergeArray('menuItems', local.menuItems, remote.menuItems);
   merged.tables = mergeArray('tables', local.tables, remote.tables);
@@ -644,7 +661,7 @@ export function resetUserData(userId: string): Promise<void> {
 
 export const useData = create<DataState>((set) => ({
   products: [], customers: [], suppliers: [], employees: [], sales: [],
-  inventory: [], categories: [], expenses: [], coupons: [], notifications: [], jobs: [],
+  inventory: [], categories: [], expenses: [], coupons: [], notifications: [], jobs: [], codes: [],
   settings: { ...DEFAULT_SETTINGS },
   menuItems: [], tables: [],
   ecomChannels: [], reorderRules: [],
@@ -849,6 +866,30 @@ export const useData = create<DataState>((set) => ({
       data.coupons = data.coupons.map((x) => (x.id === c.id ? c : x))
     })
     set((s_) => ({ coupons: s_.coupons.map((x) => (x.id === c.id ? c : x)) }))
+  },
+  addCode: (c: DigitalCode) => {
+    c._updatedAt = Date.now()
+    const { user } = useAuth.getState()
+    if (!user) return
+    withSync(user.id, (data) => { data.codes = [...(data.codes || []), c] })
+    set((s_) => ({ codes: [...s_.codes, c] }))
+  },
+  updateCode: (c: DigitalCode) => {
+    c._updatedAt = Date.now()
+    const { user } = useAuth.getState()
+    if (!user) return
+    withSync(user.id, (data) => { data.codes = (data.codes || []).map((x) => (x.id === c.id ? c : x)) })
+    set((s_) => ({ codes: s_.codes.map((x) => (x.id === c.id ? c : x)) }))
+  },
+  deleteCode: (id: number) => {
+    const { user } = useAuth.getState()
+    if (!user) return
+    withSync(user.id, (data) => {
+      data.deletedItems = data.deletedItems || []
+      data.deletedItems.push({ type: 'codes', id, deletedAt: Date.now() })
+      data.codes = (data.codes || []).filter((x) => x.id !== id)
+    })
+    set((s) => ({ codes: s.codes.filter((x) => x.id !== id) }))
   },
   addJob: (j: Job) => {
     j._updatedAt = Date.now()
