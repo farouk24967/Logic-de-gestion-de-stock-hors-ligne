@@ -1,5 +1,6 @@
 "use client"
 
+import { BrandLogo } from "@/components/brand-logo"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
@@ -208,10 +209,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     <div className="flex h-screen w-full bg-muted/20">
       <aside className="w-64 flex-col hidden md:flex border-r bg-background/80 backdrop-blur-xl">
         <div className="p-6 flex items-center gap-3">
-          <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center">
-            <Package className="h-5 w-5 text-primary-foreground" />
-          </div>
-          <span className="font-bold text-xl tracking-tight">Inventra</span>
+          <BrandLogo />
         </div>
         {renderNav()}
       </aside>
@@ -226,14 +224,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               </SheetTrigger>
               <SheetContent side="left" className="p-0 w-72 flex flex-col">
                 <div className="p-6 flex items-center gap-3 border-b">
-                  <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center">
-                    <Package className="h-5 w-5 text-primary-foreground" />
-                  </div>
-                  <span className="font-bold text-xl tracking-tight">Inventra</span>
+                  <BrandLogo />
                 </div>
                 {renderNav()}
               </SheetContent>
             </Sheet>
+            <BrandLogo size={28} className="hidden md:flex [&_span]:text-base" />
             <h1 className="text-xs sm:text-sm font-medium text-muted-foreground hidden sm:block">
               {new Date().toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" })}
             </h1>
