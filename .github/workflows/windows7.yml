@@ -1,0 +1,79 @@
+name: Windows 7 et 10 (installateur .exe)
+
+# Windows 7 n'est plus géré par Electron récent : cette version utilise Electron 22 (Chromium 108),
+# la dernière compatible Windows 7 / 8 / 10, en 64 bits ET en 32 bits.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  pull_request:
+    paths: [".github/workflows/windows7.yml", "scripts/**", "electron/**"]
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Cibler Chromium 108 (JavaScript compatible)
+        run: npm pkg set "browserslist[0]=chrome 108"
+      - run: npm run build
+      - name: Couleurs compatibles Chromium 108
+        run: node scripts/legacy-css.mjs out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site-ancien-windows
+          path: out
+  test-electron22:
+    needs: site
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: site-ancien-windows
+          path: out
+      - name: Installer Electron 22
+        run: npm install --no-save --no-package-lock --ignore-scripts electron@22.3.27 && node node_modules/electron/install.js
+      - name: Lancer l'application dans Electron 22 (test de fumée)
+        run: xvfb-run -a node_modules/.bin/electron --no-sandbox scripts/smoke-electron.cjs out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capture-electron22
+          path: smoke.png
+          if-no-files-found: ignore
+  windows:
+    needs: site
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/download-artifact@v4
+        with:
+          name: site-ancien-windows
+          path: out
+      - env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+        run: npm ci
+      - name: Electron 22 (dernière version compatible Windows 7)
+        run: npm install --no-save --no-package-lock --ignore-scripts electron@22.3.27
+      - name: Construire l'installateur (64 et 32 bits)
+        shell: bash
+        run: npx electron-builder --win nsis --x64 --ia32 --publish never -c.electronVersion=22.3.27 '-c.nsis.artifactName=Inventra-Windows7-10-Setup-${version}.exe'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Inventra-Windows7-et-10
+          path: dist-electron/*.exe
