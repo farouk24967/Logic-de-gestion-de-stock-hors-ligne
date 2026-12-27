@@ -1,6 +1,5 @@
 "use client"
 
-import { exportBackup as exportBackupFile } from "@/lib/backup"
 import { useState } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -44,9 +43,24 @@ export default function DatabasePage() {
     return Array.isArray(v) ? v.length : 0
   }
 
-  const exportAll = async () => {
-    try { await exportBackupFile(user?.username || "") }
-    catch (e) { alert(e instanceof Error ? e.message : "Échec de la sauvegarde.") }
+  const exportAll = () => {
+    const exportData: Record<string, unknown> = {
+      users: JSON.parse(localStorage.getItem("app_users") || "[]"),
+      passwords: JSON.parse(localStorage.getItem("app_passwords") || "{}"),
+      currentUser: JSON.parse(localStorage.getItem("app_current_user") || "null"),
+    }
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i)
+      if (k?.startsWith("app_data_")) {
+        try { exportData[k] = JSON.parse(localStorage.getItem(k) || "{}") } catch {}
+      }
+    }
+    const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: "application/json" })
+    const a = document.createElement("a")
+    a.href = URL.createObjectURL(blob)
+    a.download = `inventra-sauvegarde-${new Date().toISOString().split("T")[0]}.json`
+    a.click()
+    URL.revokeObjectURL(a.href)
   }
 
   // L'import passe par la page Sauvegarde, qui permet de choisir ce qui est restauré

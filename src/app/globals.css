@@ -177,3 +177,10 @@
 .glow-primary {
   box-shadow: 0 0 30px oklch(0.62 0.25 275 / 30%);
 }
+/* Personnalisation : densité compacte et animations désactivables */
+[data-density="compact"] .p-6 { padding: 1rem; }
+[data-density="compact"] .space-y-6 > * + * { margin-top: 0.75rem; }
+[data-anim="off"] *, [data-anim="off"] *::before, [data-anim="off"] *::after {
+  transition: none !important;
+  animation: none !important;
+}

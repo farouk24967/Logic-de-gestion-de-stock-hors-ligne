@@ -9,15 +9,17 @@ import {
   TrendingDown, Sparkles, UtensilsCrossed, Sofa, Globe, Warehouse,
   Factory, Barcode, BarChart3, Pill, Activity, Receipt, Menu, Database,
   Languages, HardDrive
-  , Printer, Wallet, CalendarClock, ClipboardCheck, LifeBuoy, Wrench, CalendarRange
 } from "lucide-react"
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
 import { Button } from "@/components/ui/button"
-import { useAuth, useData, initStorage, hasModule, featureOn } from "@/lib/store"
+import { useAuth, useData, initStorage } from "@/lib/store"
 import { SyncStatusIndicator } from "@/components/sync-status"
 import { PharmaAlertsBanner } from "@/components/pharma-alerts"
 import { BackupReminder } from "@/components/backup-reminder"
 import { useT, useLang, useInitLang } from "@/lib/i18n"
+import { BookOpen, ClipboardCheck, CalendarDays, Palette } from "lucide-react"
+import { useTheme } from "next-themes"
+import { applyPrefs } from "@/lib/prefs"
 
 // Pages interdites selon le rôle (la restriction porte sur l'interface ; les données du compte sont partagées par l'équipe)
 const BLOCKED: Record<string, string[]> = {
@@ -38,7 +40,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const notifRef = useRef<HTMLDivElement>(null)
 
   const [storageReady, setStorageReady] = useState(false)
-  const [loaded, setLoaded] = useState(false)
 
   useEffect(() => {
     initStorage().then(() => {
@@ -47,21 +48,27 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     })
   }, [restoreSession])
 
+  const { setTheme } = useTheme()
+  useEffect(() => {
+    // Personnalisation de l'utilisateur (thème, couleur, densité, animations)
+    if (data.prefs) applyPrefs(data.prefs, setTheme)
+  }, [data.prefs, setTheme])
+
+  useEffect(() => {
+    // Première connexion : page de bienvenue (une seule fois, car le réglage est ensuite enregistré)
+    if (!storageReady || loading || !user) return
+    if (data.settings?.onboarded === false && pathname !== "/bienvenue") router.replace("/bienvenue")
+  }, [storageReady, loading, user, data.settings, pathname, router])
+
   useEffect(() => {
     if (!storageReady || loading) return
     if (!user) {
       // Navigation interne (pas de rechargement) : l'application Android ne sait servir que la page d'accueil en accès direct
       router.replace("/login/")
     } else {
-      loadUserData(user.id).then(() => setLoaded(true))
+      loadUserData(user.id)
     }
   }, [user, loading, loadUserData, storageReady, router])
-
-  // Première connexion de chaque compte propriétaire : page de bienvenue (une seule fois, le réglage est ensuite enregistré)
-  useEffect(() => {
-    if (!loaded || !user || (user.role ?? "proprietaire") !== "proprietaire") return
-    if (data.settings && data.settings.welcomed !== true && pathname !== "/bienvenue" && pathname !== "/bienvenue/") router.replace("/bienvenue/")
-  }, [loaded, user, data.settings, pathname, router])
 
   // Filet de sécurité : si le chargement dure trop, on propose d'aller à la connexion
   const [slow, setSlow] = useState(false)
@@ -111,17 +118,18 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <NavItem href="/ai" icon={<Sparkles size={20} />} label={t("Assistant IA")} active={pathname === "/ai"} />
           <NavItem href="/scan" icon={<Barcode size={20} />} label={t("Scan")} active={pathname === "/scan"} />
           <NavItem href="/analytics" icon={<BarChart3 size={20} />} label={t("Analyses")} active={pathname === "/analytics"} />
+          <NavItem href="/journal" icon={<BookOpen size={20} />} label={t("Journal")} active={pathname === "/journal"} />
+          <NavItem href="/cloture" icon={<ClipboardCheck size={20} />} label={t("Clôture de journée")} active={pathname === "/cloture"} />
+          <NavItem href="/calendrier" icon={<CalendarDays size={20} />} label={t("Calendrier")} active={pathname === "/calendrier"} />
+          <NavItem href="/personnalisation" icon={<Palette size={20} />} label={t("Personnalisation")} active={pathname === "/personnalisation"} />
           <NavItem href="/database" icon={<Database size={20} />} label={t("Base de données")} active={pathname === "/database"} />
 
           <p className="px-4 pt-4 pb-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{t("Catalogue")}</p>
           <NavItem href="/products" icon={<Package size={20} />} label={t("Produits")} active={pathname === "/products"} badge={outOfStock.length > 0 ? outOfStock.length.toString() : undefined} />
           <NavItem href="/categories" icon={<Tag size={20} />} label={t("Catégories")} active={pathname === "/categories"} />
           <NavItem href="/inventory" icon={<FileText size={20} />} label={t("Stock")} active={pathname === "/inventory"} badge={lowStock.length > 0 ? lowStock.length.toString() : undefined} />
-          {featureOn(settings, "inventaire") && <NavItem href="/inventaire" icon={<ClipboardCheck size={20} />} label={t("Inventaire")} active={pathname === "/inventaire"} />}
-          {featureOn(settings, "peremption") && <NavItem href="/peremption" icon={<CalendarClock size={20} />} label={t("Péremption")} active={pathname === "/peremption"} />}
-          {featureOn(settings, "etiquettes") && <NavItem href="/etiquettes" icon={<Printer size={20} />} label={t("Étiquettes")} active={pathname === "/etiquettes"} />}
 
-          {hasModule(settings, "restaurant") && (
+          {settings.businessType === "restaurant" && (
             <>
               <p className="px-4 pt-4 pb-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{t("Restaurant")}</p>
               <NavItem href="/menu" icon={<UtensilsCrossed size={20} />} label={t("Menu / Carte")} active={pathname === "/menu"} />
@@ -129,28 +137,28 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             </>
           )}
 
-          {hasModule(settings, "ecommerce") && (
+          {settings.businessType === "ecommerce" && (
             <>
               <p className="px-4 pt-4 pb-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{t("E-commerce")}</p>
               <NavItem href="/channels" icon={<Globe size={20} />} label={t("Canaux de vente")} active={pathname === "/channels"} />
             </>
           )}
 
-          {hasModule(settings, "logistics") && (
+          {settings.businessType === "logistics" && (
             <>
               <p className="px-4 pt-4 pb-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{t("Logistique")}</p>
               <NavItem href="/warehouses" icon={<Warehouse size={20} />} label={t("Entrepôts")} active={pathname === "/warehouses"} />
             </>
           )}
 
-          {hasModule(settings, "industrial") && (
+          {settings.businessType === "industrial" && (
             <>
               <p className="px-4 pt-4 pb-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{t("Industriel")}</p>
               <NavItem href="/industrial" icon={<Factory size={20} />} label={t("Production")} active={pathname === "/industrial"} />
             </>
           )}
 
-          {hasModule(settings, "pharma") && (
+          {settings.businessType === "pharma" && (
             <>
               <p className="px-4 pt-4 pb-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{t("Pharmacie")}</p>
               <NavItem href="/pharma" icon={<Activity size={20} />} label={t("Tableau de Bord")} active={pathname === "/pharma"} />
@@ -165,15 +173,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
           <p className="px-4 pt-4 pb-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{t("Finances")}</p>
           <NavItem href="/expenses" icon={<TrendingDown size={20} />} label={t("Dépenses")} active={pathname === "/expenses"} />
-          {settings.extras?.includes("interventions") && <NavItem href="/interventions" icon={<Wrench size={20} />} label={t("Devis & interventions")} active={pathname === "/interventions"} />}
-          {settings.extras?.includes("location") && <NavItem href="/location" icon={<CalendarRange size={20} />} label={t("Location")} active={pathname === "/location"} />}
-          {featureOn(settings, "credits") && <NavItem href="/credits" icon={<Wallet size={20} />} label={t("Crédits & dettes")} active={pathname === "/credits"} />}
 
           <p className="px-4 pt-4 pb-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{t("CRM")}</p>
           <NavItem href="/customers" icon={<Users size={20} />} label={t("Clients")} active={pathname === "/customers"} />
           <NavItem href="/suppliers" icon={<Truck size={20} />} label={t("Fournisseurs")} active={pathname === "/suppliers"} />
           {!blockedPaths.includes("/employees") && <NavItem href="/employees" icon={<Briefcase size={20} />} label={t("Employés")} active={pathname === "/employees"} />}
-          {featureOn(settings, "aide") && <NavItem href="/aide" icon={<LifeBuoy size={20} />} label={t("Aide & formation")} active={pathname === "/aide"} />}
           <NavItem href="/sauvegarde" icon={<HardDrive size={20} />} label={t("Sauvegarde")} active={pathname === "/sauvegarde"} />
         </nav>
 
@@ -266,7 +270,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           </div>
         </header>
         <BackupReminder />
-        {hasModule(settings, "pharma") && <PharmaAlertsBanner />}
+        {settings.businessType === "pharma" && <PharmaAlertsBanner />}
         <div className="flex-1 overflow-auto p-6">{children}</div>
       </main>
     </div>
