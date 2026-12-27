@@ -6,6 +6,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  pull_request:
+    paths: [".github/workflows/windows7.yml", "scripts/**", "electron/**"]
 
 jobs:
   site:
