@@ -16,6 +16,9 @@ Publier ce dépôt sur Vercel (framework Next.js, aucune variable à définir). 
 ## Sauvegarde
 Menu **Sauvegarde** : créer un fichier `.json` complet et le restaurer sur un autre appareil. Un rappel s'affiche chaque semaine.
 
+## Factures et exports sur téléphone
+Sur l'application Android, la facture A4, le bon de caisse et les exports (CSV, QR, sauvegarde) sont créés en fichier puis proposés dans le menu de partage (enregistrer, WhatsApp, Drive, imprimante…). La facture existe en français et en arabe.
+
 ## Développement
 ```
 npm ci

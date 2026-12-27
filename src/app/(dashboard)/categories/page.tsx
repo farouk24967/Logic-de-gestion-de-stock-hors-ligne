@@ -12,7 +12,7 @@ import { Plus, Edit3, Trash2, Tag } from "lucide-react"
 const COLORS = ["#6366f1", "#ec4899", "#22c55e", "#f59e0b", "#ef4444", "#06b6d4", "#8b5cf6", "#14b8a6", "#f97316", "#6b7280"]
 
 export default function CategoriesPage() {
-  const { categories, addCategory, updateCategory, deleteCategory, products } = useData()
+  const { categories, addCategory, updateCategory, deleteCategory, products, settings } = useData()
   const [editing, setEditing] = useState<Category | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
   const [presetMsg, setPresetMsg] = useState("")
@@ -57,7 +57,7 @@ export default function CategoriesPage() {
           {presetMsg && <p className="text-sm text-green-600 mt-1">{presetMsg}</p>}
         </div>
         <div className="flex gap-2 flex-wrap">
-          <Button variant="outline" onClick={addPresets}>Catégories standard</Button>
+          {!settings.categoriesChosen && <Button variant="outline" onClick={addPresets}>Catégories standard</Button>}
           <Button onClick={openAdd} className="gap-2"><Plus size={16} />Nouvelle Catégorie</Button>
         </div>
       </div>

@@ -1,6 +1,7 @@
 "use client"
 
 import { create } from "zustand"
+import type { ProductKind } from "./product-kinds"
 import { isSupabaseConfigured, fetchUserData, saveUserDataToSupabase } from "./supabase"
 import { knownUsername, verifyLocalLogin } from "./localauth"
 import { localdbGet, localdbSave, localdbDelete, enqueueSyncRequest, drainSyncQueue } from "./localdb"
@@ -85,19 +86,30 @@ export type Product = {
   cost_price: number; selling_price: number; stock: number; min_stock: number
   image: string; images: string[]; notes: string; tags: string[]
   status: "active" | "draft" | "archived"
+  /** Date de péremption (AAAA-MM-JJ) et numéro de lot, optionnels */
+  expiry?: string; lot?: string
+  /** Type de produit (vêtements, chaussures, aliment, voiture, moto…) et ses informations propres */
+  kind?: ProductKind; attrs?: Record<string, string>
 }
+
+/** Mouvement de crédit/dette : montant > 0 = on augmente ce qui est dû, < 0 = paiement reçu/effectué */
+export type LedgerEntry = { id: number; date: string; amount: number; note: string }
 
 export type Customer = {
   _updatedAt?: number;
   id: number; name: string; email: string; phone: string; address: string
   points: number; orders: number; lastPurchase: string; spent: number
   notes: string
+  /** Crédit client : ce que le client nous doit */
+  balance?: number; ledger?: LedgerEntry[]
 }
 
 export type Supplier = {
   _updatedAt?: number;
   id: number; name: string; contact: string; email: string
   phone: string; address: string; notes: string
+  /** Dette fournisseur : ce que nous lui devons */
+  balance?: number; ledger?: LedgerEntry[]
 }
 
 export type Employee = {
@@ -236,8 +248,51 @@ export type StoreSettings = {
   facebook: string; instagram: string; tiktok: string; twitter: string
   whatsapp: string
   businessType: BusinessType
+  /** Métiers activés (plusieurs possibles). Absent = seulement businessType. */
+  modules?: BusinessType[]
+  /** Options activables (absent = activé) */
+  features?: Partial<Record<FeatureKey, boolean>>
+  /** Le commerçant a choisi ses catégories : plus aucune catégorie n'est créée automatiquement */
+  categoriesChosen?: boolean
+  /** Page de bienvenue déjà passée (ou ignorée) */
+  welcomed?: boolean
+  /** Identifiants des métiers choisis, séparés par des virgules (7 maximum) */
+  preset?: string
+  extras?: ExtraModule[]
   onboarded: boolean
 }
+
+export type FeatureKey = "etiquettes" | "credits" | "peremption" | "inventaire" | "aide"
+export const FEATURES: { key: FeatureKey; label: string; desc: string }[] = [
+  { key: "etiquettes", label: "Codes-barres et étiquettes", desc: "Génération de codes-barres et impression d'étiquettes" },
+  { key: "credits", label: "Crédits clients et dettes fournisseurs", desc: "Suivi de ce que vos clients vous doivent et de ce que vous devez" },
+  { key: "peremption", label: "Dates de péremption", desc: "Alertes des produits périmés ou bientôt périmés" },
+  { key: "inventaire", label: "Inventaire de stock", desc: "Comptage physique et correction des écarts" },
+  { key: "aide", label: "Support et formation", desc: "Guides pas à pas et contact du support" },
+]
+export const featureOn = (s: Pick<StoreSettings, "features"> | undefined, k: FeatureKey) => s?.features?.[k] !== false
+
+/** Le module de ce métier est-il activé ? */
+export function hasModule(s: Pick<StoreSettings, "businessType" | "modules"> | undefined, t: BusinessType): boolean {
+  if (!s) return false
+  return s.businessType === t || !!s.modules?.includes(t)
+}
+
+/** Intervention / réparation / devis, ou location de matériel (même structure, statuts différents) */
+export type JobKind = "intervention" | "location"
+export type Job = {
+  _updatedAt?: number
+  id: number; kind: JobKind; title: string; client: string; asset: string
+  status: string
+  parts: { productId: number; name: string; qty: number }[]
+  amount: number; start: string; end: string; notes: string
+  /** Caution (location) */
+  deposit?: number
+  /** Les pièces ont déjà été retirées du stock */
+  stockApplied?: boolean
+}
+
+export type ExtraModule = "interventions" | "location"
 
 type UserData = {
   lastSync?: number;
@@ -247,6 +302,7 @@ type UserData = {
   categories: Category[]; expenses: Expense[]; coupons: Coupon[]
   notifications: Notification[]; settings: StoreSettings
   nextProductId: number
+  jobs: Job[]
   menuItems: MenuItem[]; tables: Table[]
   ecomChannels: EcomChannel[]; reorderRules: ReorderRule[]
   warehouses: Warehouse[]; shipments: Shipment[]
@@ -271,6 +327,8 @@ type DataState = {
   ecomChannels: EcomChannel[]; reorderRules: ReorderRule[]
   warehouses: Warehouse[]; shipments: Shipment[]
   serialBatches: SerialBatch[]; boms: BOM[]
+  jobs: Job[]
+  addJob: (j: Job) => void; updateJob: (j: Job) => void; deleteJob: (id: number) => void
   loadUserData: (userId: string) => Promise<void>
   addProduct: (p: Product) => void; updateProduct: (p: Product) => void; deleteProduct: (id: number) => void
   addCustomer: (c: Customer) => void; updateCustomer: (c: Customer) => void; deleteCustomer: (id: number) => void
@@ -320,6 +378,7 @@ const EMPTY_DATA: UserData = {
   ], expenses: [], coupons: [], notifications: [],
   settings: { ...DEFAULT_SETTINGS },
   nextProductId: 1,
+  jobs: [],
   menuItems: [], tables: [],
   ecomChannels: [], reorderRules: [],
   warehouses: [], shipments: [],
@@ -446,6 +505,7 @@ function mergeUserData(local: UserData, remote: UserData): UserData {
   merged.categories = mergeArray('categories', local.categories, remote.categories);
   merged.expenses = mergeArray('expenses', local.expenses, remote.expenses);
   merged.coupons = mergeArray('coupons', local.coupons, remote.coupons);
+  merged.jobs = mergeArray('jobs', local.jobs || [], remote.jobs || []);
   merged.notifications = mergeArray('notifications', local.notifications, remote.notifications);
   merged.menuItems = mergeArray('menuItems', local.menuItems, remote.menuItems);
   merged.tables = mergeArray('tables', local.tables, remote.tables);
@@ -584,7 +644,7 @@ export function resetUserData(userId: string): Promise<void> {
 
 export const useData = create<DataState>((set) => ({
   products: [], customers: [], suppliers: [], employees: [], sales: [],
-  inventory: [], categories: [], expenses: [], coupons: [], notifications: [],
+  inventory: [], categories: [], expenses: [], coupons: [], notifications: [], jobs: [],
   settings: { ...DEFAULT_SETTINGS },
   menuItems: [], tables: [],
   ecomChannels: [], reorderRules: [],
@@ -789,6 +849,30 @@ export const useData = create<DataState>((set) => ({
       data.coupons = data.coupons.map((x) => (x.id === c.id ? c : x))
     })
     set((s_) => ({ coupons: s_.coupons.map((x) => (x.id === c.id ? c : x)) }))
+  },
+  addJob: (j: Job) => {
+    j._updatedAt = Date.now()
+    const { user } = useAuth.getState()
+    if (!user) return
+    withSync(user.id, (data) => { data.jobs = [...(data.jobs || []), j] })
+    set((s_) => ({ jobs: [...s_.jobs, j] }))
+  },
+  updateJob: (j: Job) => {
+    j._updatedAt = Date.now()
+    const { user } = useAuth.getState()
+    if (!user) return
+    withSync(user.id, (data) => { data.jobs = (data.jobs || []).map((x) => (x.id === j.id ? j : x)) })
+    set((s_) => ({ jobs: s_.jobs.map((x) => (x.id === j.id ? j : x)) }))
+  },
+  deleteJob: (id: number) => {
+    const { user } = useAuth.getState()
+    if (!user) return
+    withSync(user.id, (data) => {
+      data.deletedItems = data.deletedItems || []
+      data.deletedItems.push({ type: 'jobs', id, deletedAt: Date.now() })
+      data.jobs = (data.jobs || []).filter((x) => x.id !== id)
+    })
+    set((s) => ({ jobs: s.jobs.filter((x) => x.id !== id) }))
   },
   deleteCoupon: (id: number) => {
     const { user } = useAuth.getState()

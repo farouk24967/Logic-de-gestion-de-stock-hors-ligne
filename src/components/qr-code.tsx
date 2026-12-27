@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useRef } from "react"
+import { saveFile } from "@/lib/files"
 import QRCodeLib from "qrcode"
 
 type QRCodeProps = {
@@ -51,12 +52,7 @@ export function QRCodeDownload({ data, filename = "qr-code" }: { data: string; f
   }, [data])
 
   const handleDownload = () => {
-    if (canvasRef.current) {
-      const link = document.createElement("a")
-      link.download = `${filename}.png`
-      link.href = canvasRef.current.toDataURL("image/png")
-      link.click()
-    }
+    canvasRef.current?.toBlob((b) => { if (b) void saveFile(b, `${filename}.png`) }, "image/png")
   }
 
   return (

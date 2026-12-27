@@ -8,7 +8,11 @@ import { Input } from "@/components/ui/input"
 import { useData, Product } from "@/lib/store"
 import { generateProductQRDataUrl } from "@/lib/utils"
 import { CameraScanner } from "@/components/camera-scanner"
+import { KindFields } from "@/components/kind-fields"
+import { kindDef, kindSummary } from "@/lib/product-kinds"
+import { allowedKinds } from "@/lib/kind-access"
 import { compressImage } from "@/lib/image"
+import { saveFile, isNativeApp } from "@/lib/files"
 import { lookupBarcode, decodeBarcodeFromPhoto, displayName, contribuerCatalogue } from "@/lib/smartscan"
 import { PRESET_CATEGORIES, normCat } from "@/lib/smartsources"
 import { parseScan, findProductByScan, buildProductFromScan, playBeep } from "@/lib/scan"
@@ -23,7 +27,7 @@ function emptyProduct(id: number): Product {
 }
 
 export default function ProductsPage() {
-  const { products, categories, addProduct, updateProduct, deleteProduct, generateSku, generateBarcode } = useData()
+  const { settings, products, categories, addProduct, updateProduct, deleteProduct, generateSku, generateBarcode } = useData()
   const [search, setSearch] = useState("")
   const [editing, setEditing] = useState<Product | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
@@ -31,6 +35,7 @@ export default function ProductsPage() {
   const [imageUrl, setImageUrl] = useState("")
   const [tagInput, setTagInput] = useState("")
   const [filterCategory, setFilterCategory] = useState("")
+  const [filterKind, setFilterKind] = useState("")
   const [filterStatus, setFilterStatus] = useState("")
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set())
   const [bulkDialog, setBulkDialog] = useState(false)
@@ -58,6 +63,7 @@ export default function ProductsPage() {
   }
 
   const printQr = () => {
+    if (isNativeApp()) { downloadQr(); return } // téléphone : pas d'impression directe, on enregistre l'image
     const w = window.open("", "_blank")
     if (!w) return
     w.document.write(`<!DOCTYPE html><html><head><title>QR - ${qrProduct?.name}</title>
@@ -80,10 +86,8 @@ export default function ProductsPage() {
   }
 
   const downloadQr = () => {
-    const a = document.createElement("a")
-    a.href = qrDataUrl
-    a.download = `QR_${qrProduct?.name.replace(/\s+/g, "_") || "produit"}.png`
-    a.click()
+    const name = `QR_${qrProduct?.name.replace(/\s+/g, "_") || "produit"}.png`
+    fetch(qrDataUrl).then((r) => r.blob()).then((b) => saveFile(b, name)).catch(() => {})
   }
 
   const filtered = products.filter((p) => {
@@ -92,7 +96,8 @@ export default function ProductsPage() {
       p.barcode.toLowerCase().includes(search.toLowerCase())
     const matchesCategory = !filterCategory || p.category === filterCategory
     const matchesStatus = !filterStatus || p.status === filterStatus
-    return matchesSearch && matchesCategory && matchesStatus
+    const matchesKind = !filterKind || (p.kind || "general") === filterKind
+    return matchesSearch && matchesCategory && matchesStatus && matchesKind
   })
 
   const lowStock = products.filter((p) => p.stock > 0 && p.stock <= p.min_stock)
@@ -137,6 +142,7 @@ export default function ProductsPage() {
   const ensureCategory = (name: string) => {
     if (!name) return
     const st = useData.getState()
+    if (st.settings.categoriesChosen) return // catégories choisies par le commerçant : on n'en crée pas d'autres
     if (st.categories.some((c) => normCat(c.name) === normCat(name))) return
     const preset = PRESET_CATEGORIES.find((c) => normCat(c.name) === normCat(name))
     st.addCategory({ id: Date.now(), name, description: "", color: preset?.color ?? "#6366f1" })
@@ -154,7 +160,11 @@ export default function ProductsPage() {
     }
     setSmartBusy("Recherche du produit…")
     const info = scan.barcode && !scan.extra ? await lookupBarcode(scan.barcode) : null
-    const cat = info?.category || smartType
+    // Catégories choisies : on ne garde que celle qui existe déjà chez le commerçant, sinon on laisse vide
+    const rawCat = info?.category || smartType
+    const cat = useData.getState().settings.categoriesChosen
+      ? (useData.getState().categories.find((c) => normCat(c.name) === normCat(rawCat))?.name ?? "")
+      : rawCat
     ensureCategory(cat)
     const base = buildProductFromScan(scan, state.getNextProductId(), state.generateSku(cat))
     let image = info?.image || ""
@@ -197,16 +207,19 @@ export default function ProductsPage() {
 
   const duplicateProduct = (p: Product) => {
     const id = Date.now()
-    const dup = { ...emptyProduct(id), name: p.name + " (copie)", sku: generateSku(p.category), category: p.category, cost_price: p.cost_price, selling_price: p.selling_price }
+    const dup = { ...emptyProduct(id), name: p.name + " (copie)", sku: generateSku(p.category), category: p.category, kind: p.kind, attrs: p.attrs ? { ...p.attrs } : undefined, cost_price: p.cost_price, selling_price: p.selling_price }
     addProduct(dup)
   }
 
   const save = () => {
     if (!editing) return
+    // Le type par défaut est celui du métier choisi (ex. Vêtements pour une boutique de vêtements)
+    const first = allowedKinds(settings)[0]?.kind
+    const item = editing.kind || !first || first === "general" ? editing : { ...editing, kind: first }
     const exists = products.find((p) => p.id === editing.id)
-    if (exists) updateProduct(editing)
+    if (exists) updateProduct(item)
     else {
-      addProduct(editing)
+      addProduct(item)
       contribuerCatalogue(editing.barcode, editing.name, editing.category)
     }
     setDialogOpen(false)
@@ -285,10 +298,7 @@ export default function ProductsPage() {
     )
     const csv = [...headers, ...rows].join("\n")
     const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" })
-    const a = document.createElement("a")
-    a.href = URL.createObjectURL(blob)
-    a.download = `produits_${new Date().toISOString().split("T")[0]}.csv`
-    a.click()
+    void saveFile(blob, `produits_${new Date().toISOString().split("T")[0]}.csv`)
   }
 
   const importCsv = () => {
@@ -363,7 +373,7 @@ export default function ProductsPage() {
                 <select value={smartType} onChange={(e) => setSmartType(e.target.value)}
                   className="w-full h-9 px-3 text-sm rounded-md border bg-background/50 focus:outline-none focus:ring-1 focus:ring-primary">
                   <option value="">Automatique</option>
-                  {PRESET_CATEGORIES.map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}
+                  {(settings.categoriesChosen ? categories : PRESET_CATEGORIES).map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}
                 </select>
               </label>
               <Button className="w-full gap-2" onClick={() => setSmartMode("camera")}><Camera size={16} />Scanner le code-barres</Button>
@@ -401,6 +411,10 @@ export default function ProductsPage() {
               <select value={filterCategory} onChange={(e) => setFilterCategory(e.target.value)} className="h-9 px-3 text-sm rounded-md border bg-background/50">
                 <option value="">Toutes catégories</option>
                 {categories.map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
+              </select>
+              <select value={filterKind} onChange={(e) => setFilterKind(e.target.value)} className="h-9 px-3 text-sm rounded-md border bg-background/50">
+                <option value="">Tous types</option>
+                {allowedKinds(settings).map((k) => <option key={k.kind} value={k.kind}>{k.icon} {k.label}</option>)}
               </select>
               <select value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)} className="h-9 px-3 text-sm rounded-md border bg-background/50">
                 <option value="">Tous status</option>
@@ -457,6 +471,7 @@ export default function ProductsPage() {
                             </div>
                             <div>
                               <p className="font-medium">{product.name}</p>
+                              {(product.kind && product.kind !== "general") && <p className="text-xs text-muted-foreground">{kindDef(product.kind).icon} {kindDef(product.kind).label}{kindSummary(product.kind, product.attrs) && ` · ${kindSummary(product.kind, product.attrs)}`}</p>}
                               <p className="text-xs text-muted-foreground">{product.tags.length > 0 ? product.tags.join(", ") : ""}</p>
                             </div>
                           </div>
@@ -517,6 +532,7 @@ export default function ProductsPage() {
                     <label className="text-sm font-medium">Nom du produit *</label>
                     <Input value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} placeholder="Nom du produit" />
                   </div>
+                  <KindFields product={editing} onChange={setEditing} />
                   <div className="space-y-2">
                     <label className="text-sm font-medium">SKU</label>
                     <div className="flex gap-2">
