@@ -2,124 +2,120 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { Store, UtensilsCrossed, ShoppingBag, Truck, Factory, Pill } from "lucide-react"
-import type { LucideIcon } from "lucide-react"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Check, ArrowRight, ArrowLeft, Sparkles } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { useData, type BusinessType } from "@/lib/store"
-import { useLang, type Lang } from "@/lib/i18n"
-import { CURRENCIES, type CurrencyCode } from "@/lib/money"
-
-const TYPES: { type: BusinessType; label: string; desc: string; icon: LucideIcon }[] = [
-  { type: "retail", label: "Commerce général", desc: "Stock, caisse, produits", icon: Store },
-  { type: "restaurant", label: "Restaurant / Café", desc: "Menu, tables", icon: UtensilsCrossed },
-  { type: "ecommerce", label: "E-commerce", desc: "Vente en ligne, canaux", icon: ShoppingBag },
-  { type: "logistics", label: "Logistique", desc: "Entrepôts, expéditions", icon: Truck },
-  { type: "industrial", label: "Industriel", desc: "Nomenclatures, lots", icon: Factory },
-  { type: "pharma", label: "Pharmacie", desc: "Médicaments, lots", icon: Pill },
-]
-
-const LANGS: { code: Lang; label: string }[] = [
-  { code: "fr", label: "Français" },
-  { code: "ar", label: "العربية" },
-]
-
-const inputClass = "h-10 w-full rounded-md border bg-background px-3 text-sm"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { useAuth, useData } from "@/lib/store"
+import { CURRENCIES } from "@/lib/money"
+import { PRESETS, combine } from "@/lib/business-presets"
+import { applyPresets } from "@/lib/apply-preset"
+import { PresetPicker } from "@/components/preset-picker"
 
 export default function BienvenuePage() {
   const router = useRouter()
-  const settings = useData((s) => s.settings)
-  const updateSettings = useData((s) => s.updateSettings)
-  const [form, setForm] = useState({
-    storeName: settings.storeName === "Mon Magasin" ? "" : settings.storeName,
-    email: settings.email,
-    phone: settings.phone,
-    address: settings.address,
-    currency: (settings.currency || "DZD") as CurrencyCode,
-    language: (settings.language === "ar" ? "ar" : "fr") as Lang,
-    businessType: settings.businessType,
-  })
-  const [error, setError] = useState("")
+  const { user } = useAuth()
+  const { settings, updateSettings } = useData()
+  const [step, setStep] = useState(0)
+  const [name, setName] = useState(settings.storeName === "Mon Magasin" ? "" : settings.storeName)
+  const [currency, setCurrency] = useState(settings.currency || "DZD")
+  const [ids, setIds] = useState<string[]>([])
+  const plan = combine(ids)
 
-  const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => setForm((f) => ({ ...f, [key]: value }))
-
-  const save = () => {
-    if (!form.storeName.trim()) { setError("Le nom de la boutique est obligatoire."); return }
-    updateSettings({ ...settings, ...form, storeName: form.storeName.trim(), onboarded: true })
-    useLang.getState().setLang(form.language)
+  const skip = () => {
+    updateSettings({ ...settings, welcomed: true })
     router.replace("/")
   }
 
+  const start = () => {
+    if (ids.length === 0) return skip()
+    applyPresets(ids, { storeName: name, currency })
+    router.replace("/")
+  }
+
+  const hello = user?.username ? ` ${user.username}` : ""
+
   return (
-    <div className="max-w-2xl mx-auto space-y-6">
-      <div>
-        <h2 className="text-3xl font-bold tracking-tight">Bienvenue !</h2>
-        <p className="text-muted-foreground mt-1">Quelques informations pour configurer votre espace. Vous pourrez tout modifier dans les paramètres.</p>
+    <div className="max-w-3xl mx-auto py-4">
+      <div className="rounded-3xl overflow-hidden border bg-card/50 shadow-sm">
+        <div className="relative px-6 sm:px-10 py-8 text-white bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-500">
+          <div className="absolute -right-10 -top-10 h-44 w-44 rounded-full bg-white/10" />
+          <div className="absolute right-16 bottom-[-3rem] h-32 w-32 rounded-full bg-white/10" />
+          <p className="text-sm/6 opacity-90 flex items-center gap-1.5"><Sparkles size={14} />Inventra</p>
+          <h1 className="text-3xl sm:text-4xl font-bold mt-1">Bienvenue{hello} 👋</h1>
+          <p className="mt-2 text-white/90 max-w-lg">Nous sommes heureux de vous accueillir. Dites-nous quel commerce vous exercez : on prépare tout pour vous, en 30 secondes.</p>
+          <div className="mt-5 flex gap-2">
+            {[0, 1, 2].map((i) => <span key={i} className={`h-1.5 rounded-full transition-all ${i === step ? "w-10 bg-white" : i < step ? "w-6 bg-white/80" : "w-6 bg-white/30"}`} />)}
+          </div>
+        </div>
+
+        <div className="p-6 sm:p-10 space-y-6">
+          {step === 0 && (
+            <>
+              <div className="space-y-2">
+                <Label htmlFor="shop" className="text-base">Comment s&apos;appelle votre commerce ?</Label>
+                <Input id="shop" value={name} onChange={(e) => setName(e.target.value)} placeholder="Ex. Librairie Ennour" className="h-11" />
+              </div>
+              <div className="space-y-2">
+                <Label className="text-base">Votre devise</Label>
+                <div className="flex gap-2 flex-wrap">
+                  {CURRENCIES.map((c) => (
+                    <Button key={c.code} type="button" variant={currency === c.code ? "default" : "outline"} onClick={() => setCurrency(c.code)}>{c.label}</Button>
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
+
+          {step === 1 && (
+            <div className="space-y-3">
+              <Label className="text-base">Quel est votre commerce ? <span className="text-muted-foreground font-normal">(choisi une seule fois)</span></Label>
+              <PresetPicker value={ids} onChange={setIds} />
+            </div>
+          )}
+
+          {step === 2 && (
+            <div className="space-y-4">
+              <h2 className="text-xl font-semibold">Tout est prêt{name.trim() ? `, ${name.trim()}` : ""} ✨</h2>
+              {ids.length === 0 ? (
+                <p className="text-muted-foreground">Vous n&apos;avez choisi aucun type de commerce : le logiciel restera tel quel, et vous pourrez tout régler plus tard dans Paramètres.</p>
+              ) : (
+                <>
+                  <div>
+                    <p className="text-sm text-muted-foreground mb-2">Ce que nous activons pour vous</p>
+                    <div className="space-y-3">
+                      {PRESETS.filter((p) => ids.includes(p.id)).map((p) => (
+                        <div key={p.id} className="rounded-xl border p-3">
+                          <p className="font-medium">{p.emoji} {p.label}</p>
+                          <ul className="mt-1 text-sm text-muted-foreground list-disc pl-5">{p.highlights.map((h) => <li key={h}>{h}</li>)}</ul>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <p className="text-sm text-muted-foreground mb-2">Vos catégories de produits (modifiables dans Paramètres → Mes catégories)</p>
+                    <div className="flex flex-wrap gap-2">
+                      {plan.categories.map((c) => <span key={c} className="px-3 py-1 rounded-full border text-sm">{c}</span>)}
+                    </div>
+                  </div>
+                  <p className="text-sm text-muted-foreground">Seules les fonctions utiles à votre commerce sont affichées dans le menu ; vous pouvez en activer d&apos;autres à tout moment dans Paramètres.</p>
+                </>
+              )}
+            </div>
+          )}
+
+          <div className="flex items-center justify-between pt-2">
+            <div>
+              {step > 0
+                ? <Button variant="ghost" onClick={() => setStep(step - 1)} className="gap-1"><ArrowLeft size={16} />Retour</Button>
+                : <Button variant="ghost" onClick={skip} className="text-muted-foreground">Passer</Button>}
+            </div>
+            {step < 2
+              ? <Button size="lg" onClick={() => setStep(step + 1)} className="gap-1">Continuer<ArrowRight size={16} /></Button>
+              : <Button size="lg" onClick={start} className="gap-1">Commencer<ArrowRight size={16} /></Button>}
+          </div>
+        </div>
       </div>
-
-      <Card>
-        <CardHeader><CardTitle className="text-base">Votre boutique</CardTitle></CardHeader>
-        <CardContent className="space-y-3">
-          <div>
-            <label className="text-sm font-medium">Nom de la boutique *</label>
-            <input className={inputClass} value={form.storeName} onChange={(e) => set("storeName", e.target.value)} placeholder="Ex. Café du Centre" />
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <label className="text-sm font-medium">Téléphone</label>
-              <input className={inputClass} value={form.phone} onChange={(e) => set("phone", e.target.value)} />
-            </div>
-            <div>
-              <label className="text-sm font-medium">Email</label>
-              <input className={inputClass} type="email" value={form.email} onChange={(e) => set("email", e.target.value)} />
-            </div>
-          </div>
-          <div>
-            <label className="text-sm font-medium">Adresse</label>
-            <input className={inputClass} value={form.address} onChange={(e) => set("address", e.target.value)} />
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader><CardTitle className="text-base">Langue et devise</CardTitle></CardHeader>
-        <CardContent className="grid gap-3 sm:grid-cols-2">
-          <div>
-            <label className="text-sm font-medium">Langue</label>
-            <select className={inputClass} value={form.language} onChange={(e) => set("language", e.target.value as Lang)}>
-              {LANGS.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
-            </select>
-          </div>
-          <div>
-            <label className="text-sm font-medium">Devise</label>
-            <select className={inputClass} value={form.currency} onChange={(e) => set("currency", e.target.value as CurrencyCode)}>
-              {CURRENCIES.map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
-            </select>
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader><CardTitle className="text-base">Type de commerce</CardTitle></CardHeader>
-        <CardContent className="grid gap-2 sm:grid-cols-2">
-          {TYPES.map((t) => {
-            const selected = form.businessType === t.type
-            return (
-              <button key={t.type} type="button" onClick={() => set("businessType", t.type)}
-                className={`flex items-center gap-3 rounded-lg border p-3 text-left transition ${selected ? "border-primary bg-primary/5" : "hover:bg-muted/50"}`}>
-                <t.icon size={20} />
-                <span>
-                  <span className="block text-sm font-medium">{t.label}</span>
-                  <span className="block text-xs text-muted-foreground">{t.desc}</span>
-                </span>
-              </button>
-            )
-          })}
-        </CardContent>
-      </Card>
-
-      {error && <p className="text-sm text-destructive">{error}</p>}
-      <Button className="w-full" onClick={save}>Commencer</Button>
     </div>
   )
 }

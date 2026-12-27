@@ -1,5 +1,3 @@
-import { formatMoney } from "@/lib/money"
-import Link from "next/link"
 "use client"
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -8,7 +6,7 @@ import { DollarSign, Package, ShoppingCart, TrendingUp, Users, Truck, AlertTrian
 import { useMemo } from "react"
 
 function fmtDZD(n: number) {
-  return formatMoney(n, 2)
+  return n.toLocaleString("fr-DZ", { style: "currency", currency: "DZD", minimumFractionDigits: 2 })
 }
 
 export default function DashboardPage() {
@@ -61,9 +59,6 @@ export default function DashboardPage() {
 
   const maxWeek = Math.max(...weeklySales.map((w) => w.total), 1)
 
-  const hiddenWidgets = useData((s) => s.prefs?.hiddenWidgets) ?? []
-  const shown = (id: string) => !hiddenWidgets.includes(id)
-
   return (
     <div className="space-y-6">
       <div>
@@ -71,17 +66,6 @@ export default function DashboardPage() {
         <p className="text-muted-foreground mt-1">{new Date().toLocaleDateString("fr-FR", { weekday: "long", year: "numeric", month: "long", day: "numeric" })}</p>
       </div>
 
-      {shown("shortcuts") && (
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <Link href="/cloture" className="rounded-lg border p-4 hover:bg-muted/50 font-medium">Clôture de journée</Link>
-        <Link href="/journal" className="rounded-lg border p-4 hover:bg-muted/50 font-medium">Journal</Link>
-        <Link href="/calendrier" className="rounded-lg border p-4 hover:bg-muted/50 font-medium">Calendrier commercial</Link>
-        <Link href="/personnalisation" className="rounded-lg border p-4 hover:bg-muted/50 font-medium">Personnalisation</Link>
-      </div>
-      )}
-
-      {shown("metrics") && (
-        <>
       {/* Top metrics */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <MetricCard title="Revenu Aujourd'hui" value={fmtDZD(todayRevenue)} change={`${todaySales.length} vente(s)`} icon={<DollarSign className="h-4 w-4" />} />
@@ -90,8 +74,6 @@ export default function DashboardPage() {
         <MetricCard title="Bénéfice Net" value={fmtDZD(totalProfit)} change={totalExpenses > 0 ? `Dépenses: ${fmtDZD(totalExpenses)}` : "Aucune dépense"} icon={<TrendingDown className="h-4 w-4" />} />
       </div>
 
-        </>
-      )}
       {/* Second row */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
         <MetricCard title="Produits" value={products.length.toString()} change={`${lowStock.length} faible, ${outOfStock.length} rupture`} icon={<Package className="h-4 w-4" />} />
@@ -103,7 +85,6 @@ export default function DashboardPage() {
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
         {/* Weekly chart */}
-{shown("chart") && (
         <Card className="col-span-4 bg-card/50">
           <CardHeader><CardTitle>Revenus Hebdomadaires</CardTitle></CardHeader>
           <CardContent>
@@ -120,10 +101,8 @@ export default function DashboardPage() {
             </div>
           </CardContent>
         </Card>
-)}
 
         {/* Best sellers & alerts */}
-{shown("bestsellers") && (
         <Card className="col-span-3 bg-card/50">
           <CardHeader><CardTitle>Meilleures Ventes</CardTitle></CardHeader>
           <CardContent className="space-y-3">
@@ -161,11 +140,9 @@ export default function DashboardPage() {
             )}
           </CardContent>
         </Card>
-)}
       </div>
 
       {/* Recent sales */}
-      {shown("recent") && (
       <Card className="bg-card/50">
         <CardHeader><CardTitle>Ventes Récentes</CardTitle></CardHeader>
         <CardContent className="p-0">
@@ -188,7 +165,6 @@ export default function DashboardPage() {
           )}
         </CardContent>
       </Card>
-      )}
     </div>
   )
 }

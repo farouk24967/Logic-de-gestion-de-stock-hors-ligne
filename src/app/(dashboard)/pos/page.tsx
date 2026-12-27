@@ -1,4 +1,3 @@
-import { formatMoney } from "@/lib/money"
 "use client"
 
 import { useState, useMemo, useRef, useEffect } from "react"
@@ -14,10 +13,11 @@ import { ScannerInput } from "@/components/scanner"
 import { parseScan, findProductByScan, buildProductFromScan, playBeep } from "@/lib/scan"
 import { TicketData, ticketToDataUrl, downloadTicketPDF, downloadTicketPNG, parseTicketQR, ticketNumber } from "@/lib/ticket"
 import { printInvoice } from "@/lib/invoice"
+import { isNativeApp } from "@/lib/files"
 import { useLang } from "@/lib/i18n"
 
 function fmtDZD(n: number) {
-  return formatMoney(n, 2)
+  return n.toLocaleString("fr-DZ", { style: "currency", currency: "DZD", minimumFractionDigits: 2 })
 }
 
 type CartItem = {
@@ -316,6 +316,7 @@ export default function POSPage() {
 
   // Impression : on imprime l'image du bon (aucun texte n'est injecté dans du HTML).
   const printReceipt = () => {
+    if (isNativeApp()) { void downloadTicket("pdf"); return } // téléphone : PDF à enregistrer ou partager
     if (!ticketUrl) return
     const w = window.open("", "_blank")
     if (!w) {

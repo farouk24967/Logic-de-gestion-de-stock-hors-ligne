@@ -1,4 +1,3 @@
-import { formatMoney } from "@/lib/money"
 "use client"
 
 import { useData } from "@/lib/store"
@@ -14,7 +13,7 @@ import {
 const COLORS = ["#0088FE", "#00C49F", "#FFBB28", "#FF8042", "#A28DFF", "#FF6B6B", "#4ECDC4", "#45B7D1"]
 
 function fmtDZD(n: number) {
-  return formatMoney(n, 0)
+  return n.toLocaleString("fr-DZ", { style: "currency", currency: "DZD", minimumFractionDigits: 0 })
 }
 
 export default function AnalyticsPage() {
