@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import { HardDrive, Download, Upload, ShieldCheck, TriangleAlert, RotateCcw } from "lucide-react"
 import { useAuth, useData, DATA_SECTIONS, applySectionChoices, resetUserData, type SectionChoice } from "@/lib/store"
-import { exportBackup, lastBackupAt, parseBackupFile } from "@/lib/backup"
+import { exportBackup, lastBackupAt, parseBackupFile, applyModuleChoices, MODULE_KEYS, MODULE_LABELS, type ModuleKey } from "@/lib/backup"
 import { isNativeApp } from "@/lib/files"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -73,12 +73,14 @@ export default function SauvegardePage() {
 
   const applyPending = () => {
     if (!pending || !user) return
-    const changed = DATA_SECTIONS.filter((k) => choices[k] && choices[k] !== "keep")
-    if (changed.length === 0) { setMsg({ ok: false, text: "Aucune section n'est modifiée : choisissez au moins une action." }); return }
-    if (!confirm(`Appliquer vos choix à ${changed.length} section(s) ? Une sauvegarde de vos données actuelles sera téléchargée avant.`)) return
+    const changed = [...DATA_SECTIONS, ...MODULE_KEYS].filter((k) => choices[k] && choices[k] !== "keep")
+    if (changed.length === 0) { setMsg({ ok: false, text: "Aucune partie n'est modifiée : choisissez au moins une action." }); return }
+    if (!confirm(`Appliquer vos choix à ${changed.length} partie(s) ? Une sauvegarde de vos données actuelles sera téléchargée avant.`)) return
     run(async () => {
       await exportBackup(user.username)
       await applySectionChoices(user.id, pending.data, choices)
+      const modules = (pending.data.modules ?? {}) as Record<string, unknown>
+      await applyModuleChoices(user.id, modules, choices as Partial<Record<ModuleKey, SectionChoice>>)
       await useData.getState().loadUserData(user.id)
       setPending(null)
       return "Vos choix sont appliqués. Une sauvegarde de vos anciennes données a été téléchargée."
@@ -96,6 +98,7 @@ export default function SauvegardePage() {
   }
 
   const days = last ? Math.floor((now - last) / 86400000) : null
+  const pendingModules = (pending?.data.modules ?? {}) as Record<string, unknown>
 
   return (
     <div className="space-y-6 max-w-2xl">
@@ -106,7 +109,8 @@ export default function SauvegardePage() {
         <CardContent className="space-y-4">
           <p className="text-sm text-muted-foreground">
             Vos données sont uniquement sur cet appareil. Si l&apos;appareil est perdu, réinitialisé ou en panne, elles sont perdues
-            sauf si vous avez une sauvegarde. Faites-en une chaque semaine et copiez le fichier ailleurs (clé USB, Google Drive, WhatsApp).
+            sauf si vous avez une sauvegarde. La sauvegarde contient aussi le journal, les clôtures, le calendrier, les adhkar et vos préférences.
+            Faites-en une chaque semaine et copiez le fichier ailleurs (clé USB, Google Drive, WhatsApp).
           </p>
           <p className="text-sm">
             {last ? <>Dernière sauvegarde : <b>{new Date(last).toLocaleString("fr-FR")}</b>{days !== null && days > 7 && <span className="text-orange-600"> ({days} jours)</span>}</> : <span className="text-orange-600">Aucune sauvegarde faite pour l&apos;instant.</span>}
@@ -143,6 +147,24 @@ export default function SauvegardePage() {
                       className="h-9 rounded-md border bg-background px-2 text-sm"
                       value={choices[k] ?? "keep"}
                       onChange={(e) => setChoices({ ...choices, [k]: e.target.value as SectionChoice })}
+                    >
+                      {CHOICES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+                    </select>
+                  </div>
+                )
+              })}
+              {MODULE_KEYS.map((m) => {
+                if (pendingModules[m] === undefined) return null
+                return (
+                  <div key={m} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border rounded-lg p-3">
+                    <div>
+                      <div className="font-medium">{MODULE_LABELS[m]}</div>
+                      <div className="text-xs text-muted-foreground">Présent dans la sauvegarde</div>
+                    </div>
+                    <select
+                      className="h-9 rounded-md border bg-background px-2 text-sm"
+                      value={choices[m] ?? "keep"}
+                      onChange={(e) => setChoices({ ...choices, [m]: e.target.value as SectionChoice })}
                     >
                       {CHOICES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
                     </select>

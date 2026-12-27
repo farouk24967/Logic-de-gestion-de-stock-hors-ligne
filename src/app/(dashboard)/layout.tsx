@@ -9,8 +9,9 @@ import {
   TrendingDown, Sparkles, UtensilsCrossed, Sofa, Globe, Warehouse,
   Factory, Barcode, BarChart3, Pill, Activity, Receipt, Menu, Database,
   Languages, HardDrive
-  , Printer, Wallet, CalendarClock, ClipboardCheck, LifeBuoy, Wrench, CalendarRange, BookOpen
+  , Printer, Wallet, CalendarClock, ClipboardCheck, LifeBuoy, Wrench, CalendarRange, BookOpen, CalendarDays, Palette, Sunrise
 } from "lucide-react"
+import { useTheme } from "next-themes"
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
 import { Button } from "@/components/ui/button"
 import { useAuth, useData, initStorage, hasModule, featureOn } from "@/lib/store"
@@ -18,6 +19,9 @@ import { SyncStatusIndicator } from "@/components/sync-status"
 import { PharmaAlertsBanner } from "@/components/pharma-alerts"
 import { BackupReminder } from "@/components/backup-reminder"
 import { useT, useLang, useInitLang } from "@/lib/i18n"
+import { loadModule } from "@/lib/modules-data"
+import { DEFAULT_PREFS, applyPrefs, type UserPrefs } from "@/lib/prefs"
+import { usePrefs } from "@/lib/menu-prefs"
 
 // Pages interdites selon le rôle (la restriction porte sur l'interface ; les données du compte sont partagées par l'équipe)
 const BLOCKED: Record<string, string[]> = {
@@ -36,6 +40,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const { products, notifications, loadUserData, markNotificationRead, clearNotifications, settings } = data
   const [notifOpen, setNotifOpen] = useState(false)
   const notifRef = useRef<HTMLDivElement>(null)
+  const { setTheme } = useTheme()
 
   const [storageReady, setStorageReady] = useState(false)
   const [loaded, setLoaded] = useState(false)
@@ -56,6 +61,16 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       loadUserData(user.id).then(() => setLoaded(true))
     }
   }, [user, loading, loadUserData, storageReady, router])
+
+  // Personnalisation de l'utilisateur : thème, couleur, densité, menus et blocs masqués
+  useEffect(() => {
+    if (!user) return
+    loadModule<UserPrefs>(user.id, "prefs", DEFAULT_PREFS).then((p) => {
+      const full = { ...DEFAULT_PREFS, ...p }
+      usePrefs.getState().setPrefs(full)
+      applyPrefs(full, setTheme)
+    })
+  }, [user, setTheme])
 
   // Première connexion de chaque compte propriétaire : page de bienvenue (une seule fois, le réglage est ensuite enregistré)
   useEffect(() => {
@@ -112,6 +127,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <NavItem href="/scan" icon={<Barcode size={20} />} label={t("Scan")} active={pathname === "/scan"} />
           <NavItem href="/analytics" icon={<BarChart3 size={20} />} label={t("Analyses")} active={pathname === "/analytics"} />
           <NavItem href="/journal" icon={<BookOpen size={20} />} label={t("Journal")} active={pathname === "/journal"} />
+          <NavItem href="/cloture" icon={<ClipboardCheck size={20} />} label={t("Clôture de journée")} active={pathname === "/cloture"} />
+          <NavItem href="/calendrier" icon={<CalendarDays size={20} />} label={t("Calendrier commercial")} active={pathname === "/calendrier"} />
+          <NavItem href="/personnalisation" icon={<Palette size={20} />} label={t("Personnalisation")} active={pathname === "/personnalisation"} />
+          <NavItem href="/adhkar" icon={<Sunrise size={20} />} label={t("Adhkar")} active={pathname === "/adhkar"} />
           <NavItem href="/database" icon={<Database size={20} />} label={t("Base de données")} active={pathname === "/database"} />
 
           <p className="px-4 pt-4 pb-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{t("Catalogue")}</p>
@@ -275,6 +294,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 }
 
 function NavItem({ href, icon, label, active = false, badge }: { href: string; icon: React.ReactNode; label: string; active?: boolean; badge?: string }) {
+  const hiddenMenus = usePrefs((s) => s.prefs.hiddenMenus)
+  // Un menu masqué par le commerçant n'apparaît pas (sauf la page en cours, pour ne pas bloquer l'écran)
+  if (hiddenMenus.includes(href) && !active) return null
   return (
     <Link href={href} className={`flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium transition-colors ${
       active ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground"

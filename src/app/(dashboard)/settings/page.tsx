@@ -11,7 +11,10 @@ import { applyPresets } from "@/lib/apply-preset"
 import { presetIds } from "@/lib/business-presets"
 import { CategoryPicker } from "@/components/category-picker"
 import { useAuth, useData, StoreSettings, FEATURES, featureOn } from "@/lib/store"
-import { Package, User, Camera, Globe, Mail, ExternalLink, MessageCircle, Share2, Trash2, Save, Download, Upload, UtensilsCrossed, ShoppingBag, Truck, Factory, Check, Pill } from "lucide-react"
+import { loadModule, saveModule } from "@/lib/modules-data"
+import { usePrefs } from "@/lib/menu-prefs"
+import { MENU_ITEMS, WIDGETS, type UserPrefs } from "@/lib/prefs"
+import { Package, User, Camera, Globe, Mail, ExternalLink, MessageCircle, Share2, Trash2, Save, Download, Upload, UtensilsCrossed, ShoppingBag, Truck, Factory, Check, Pill, LayoutGrid } from "lucide-react"
 
 export default function SettingsPage() {
   const router = useRouter()
@@ -23,11 +26,31 @@ export default function SettingsPage() {
   const [saved, setSaved] = useState(false)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const [profilePic, setProfilePic] = useState("")
+  const [menuPrefs, setMenuPrefs] = useState<UserPrefs>(usePrefs.getState().prefs)
+  const [menuMsg, setMenuMsg] = useState("")
 
   const handleSave = () => {
     updateSettings(form)
     setSaved(true)
     setTimeout(() => setSaved(false), 2000)
+  }
+
+  // Menus et blocs visibles : enregistrés pour ce compte, appliqués tout de suite
+  const toggleMenu = (href: string) => {
+    const hidden = menuPrefs.hiddenMenus
+    setMenuPrefs({ ...menuPrefs, hiddenMenus: hidden.includes(href) ? hidden.filter((x) => x !== href) : [...hidden, href] })
+  }
+  const toggleWidget = (id: string) => {
+    const hidden = menuPrefs.hiddenWidgets
+    setMenuPrefs({ ...menuPrefs, hiddenWidgets: hidden.includes(id) ? hidden.filter((x) => x !== id) : [...hidden, id] })
+  }
+  const saveMenuPrefs = async () => {
+    if (!user) return
+    const current = await loadModule<UserPrefs>(user.id, "prefs", menuPrefs)
+    const next = { ...current, ...menuPrefs }
+    await saveModule(user.id, "prefs", next)
+    usePrefs.getState().setPrefs(next)
+    setMenuMsg("Enregistré. Le menu et le tableau de bord sont mis à jour.")
   }
 
   const handleProfilePic = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -153,6 +176,48 @@ export default function SettingsPage() {
                   <option value="USD">Dollar ($)</option>
                 </select>
               </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Menus et tableau de bord : ce que vous voulez voir */}
+        <Card className="bg-card/50">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2"><LayoutGrid className="h-5 w-5 text-primary" />Menus et tableau de bord</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-5">
+            <p className="text-sm text-muted-foreground">Cochez les menus et les blocs que vous voulez voir. Décochez ceux que vous ne voulez pas. Rien n&apos;est supprimé : vous pouvez les réafficher à tout moment.</p>
+
+            <div>
+              <p className="text-sm font-medium mb-2">Menus visibles</p>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {MENU_ITEMS.map((m) => (
+                  <label key={m.href} className="flex items-center gap-3 rounded-lg border p-3 cursor-pointer hover:bg-muted/50 text-sm">
+                    <input type="checkbox" checked={!menuPrefs.hiddenMenus.includes(m.href)} onChange={() => toggleMenu(m.href)} />
+                    {m.label}
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <p className="text-sm font-medium mb-2">Blocs du tableau de bord</p>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {WIDGETS.map((w) => (
+                  <label key={w.id} className="flex items-start gap-3 rounded-lg border p-3 cursor-pointer hover:bg-muted/50 text-sm">
+                    <input type="checkbox" className="mt-1" checked={!menuPrefs.hiddenWidgets.includes(w.id)} onChange={() => toggleWidget(w.id)} />
+                    <span>
+                      <span className="block font-medium">{w.label}</span>
+                      <span className="block text-xs text-muted-foreground">{w.desc}</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <Button onClick={saveMenuPrefs} className="gap-2"><Save size={16} /> Enregistrer ces choix</Button>
+              {menuMsg && <span className="text-sm">{menuMsg}</span>}
             </div>
           </CardContent>
         </Card>
