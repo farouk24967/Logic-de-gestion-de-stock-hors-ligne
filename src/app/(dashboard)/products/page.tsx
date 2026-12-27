@@ -9,7 +9,8 @@ import { useData, Product } from "@/lib/store"
 import { generateProductQRDataUrl } from "@/lib/utils"
 import { CameraScanner } from "@/components/camera-scanner"
 import { KindFields } from "@/components/kind-fields"
-import { KINDS, kindDef, kindSummary } from "@/lib/product-kinds"
+import { kindDef, kindSummary } from "@/lib/product-kinds"
+import { allowedKinds } from "@/lib/kind-access"
 import { compressImage } from "@/lib/image"
 import { saveFile, isNativeApp } from "@/lib/files"
 import { lookupBarcode, decodeBarcodeFromPhoto, displayName, contribuerCatalogue } from "@/lib/smartscan"
@@ -212,10 +213,13 @@ export default function ProductsPage() {
 
   const save = () => {
     if (!editing) return
+    // Le type par défaut est celui du métier choisi (ex. Vêtements pour une boutique de vêtements)
+    const first = allowedKinds(settings)[0]?.kind
+    const item = editing.kind || !first || first === "general" ? editing : { ...editing, kind: first }
     const exists = products.find((p) => p.id === editing.id)
-    if (exists) updateProduct(editing)
+    if (exists) updateProduct(item)
     else {
-      addProduct(editing)
+      addProduct(item)
       contribuerCatalogue(editing.barcode, editing.name, editing.category)
     }
     setDialogOpen(false)
@@ -410,7 +414,7 @@ export default function ProductsPage() {
               </select>
               <select value={filterKind} onChange={(e) => setFilterKind(e.target.value)} className="h-9 px-3 text-sm rounded-md border bg-background/50">
                 <option value="">Tous types</option>
-                {KINDS.map((k) => <option key={k.kind} value={k.kind}>{k.icon} {k.label}</option>)}
+                {allowedKinds(settings).map((k) => <option key={k.kind} value={k.kind}>{k.icon} {k.label}</option>)}
               </select>
               <select value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)} className="h-9 px-3 text-sm rounded-md border bg-background/50">
                 <option value="">Tous status</option>

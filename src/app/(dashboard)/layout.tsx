@@ -9,7 +9,7 @@ import {
   TrendingDown, Sparkles, UtensilsCrossed, Sofa, Globe, Warehouse,
   Factory, Barcode, BarChart3, Pill, Activity, Receipt, Menu, Database,
   Languages, HardDrive
-  , Printer, Wallet, CalendarClock, ClipboardCheck, LifeBuoy
+  , Printer, Wallet, CalendarClock, ClipboardCheck, LifeBuoy, Wrench, CalendarRange
 } from "lucide-react"
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
 import { Button } from "@/components/ui/button"
@@ -165,6 +165,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
           <p className="px-4 pt-4 pb-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{t("Finances")}</p>
           <NavItem href="/expenses" icon={<TrendingDown size={20} />} label={t("Dépenses")} active={pathname === "/expenses"} />
+          {settings.extras?.includes("interventions") && <NavItem href="/interventions" icon={<Wrench size={20} />} label={t("Devis & interventions")} active={pathname === "/interventions"} />}
+          {settings.extras?.includes("location") && <NavItem href="/location" icon={<CalendarRange size={20} />} label={t("Location")} active={pathname === "/location"} />}
           {featureOn(settings, "credits") && <NavItem href="/credits" icon={<Wallet size={20} />} label={t("Crédits & dettes")} active={pathname === "/credits"} />}
 
           <p className="px-4 pt-4 pb-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{t("CRM")}</p>
