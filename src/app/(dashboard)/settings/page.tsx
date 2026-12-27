@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { compressLogo } from "@/lib/image"
 import { PresetPicker } from "@/components/preset-picker"
 import { applyPresets } from "@/lib/apply-preset"
 import { presetIds } from "@/lib/business-presets"
@@ -133,9 +134,11 @@ export default function SettingsPage() {
                 input.onchange = (e) => {
                   const file = (e.target as HTMLInputElement).files?.[0]
                   if (file) {
-                    const reader = new FileReader()
-                    reader.onload = () => setForm({ ...form, logo: reader.result as string })
-                    reader.readAsDataURL(file)
+                    // Le logo s'applique tout de suite (barre latérale et haut du site), sans attendre « Enregistrer »
+                    compressLogo(file).then((logo) => {
+                      setForm((f) => ({ ...f, logo }))
+                      updateSettings({ ...useData.getState().settings, logo })
+                    }).catch(() => {})
                   }
                 }
                 input.click()
@@ -361,7 +364,7 @@ export default function SettingsPage() {
             <CardTitle className="flex items-center gap-2 text-destructive"><Trash2 className="h-5 w-5" />Zone de Danger</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-sm text-muted-foreground mb-3">Efface toutes les données de ce compte sur cet appareil (produits, ventes, clients…). Votre identifiant reste valable. Action irréversible : faites d'abord une sauvegarde.</p>
+            <p className="text-sm text-muted-foreground mb-3">Efface toutes les données de ce compte sur cet appareil (produits, ventes, clients…). Votre identifiant reste valable. Action irréversible : faites d&apos;abord une sauvegarde.</p>
             {!showDeleteConfirm ? (
               <Button variant="destructive" onClick={() => setShowDeleteConfirm(true)}>Effacer toutes mes données</Button>
             ) : (

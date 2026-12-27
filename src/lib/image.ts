@@ -27,3 +27,19 @@ export async function recompressDataUrl(url: string): Promise<string> {
     return url
   }
 }
+
+/** Logo de boutique : réduit à 256 px en PNG (garde la transparence), léger pour le quota. */
+export async function compressLogo(file: Blob, max = 256): Promise<string> {
+  const bmp = await createImageBitmap(file)
+  const ratio = Math.min(1, max / Math.max(bmp.width, bmp.height))
+  const w = Math.max(1, Math.round(bmp.width * ratio))
+  const h = Math.max(1, Math.round(bmp.height * ratio))
+  const canvas = document.createElement("canvas")
+  canvas.width = w
+  canvas.height = h
+  const ctx = canvas.getContext("2d")
+  if (!ctx) throw new Error("canvas indisponible")
+  ctx.drawImage(bmp, 0, 0, w, h)
+  bmp.close()
+  return canvas.toDataURL("image/png")
+}
