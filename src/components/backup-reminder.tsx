@@ -14,6 +14,8 @@ export function BackupReminder() {
   useEffect(() => {
     markFirstUse()
     const ref = lastBackupAt() ?? Number(localStorage.getItem(FIRST_USE_KEY) || Date.now())
+    // Lecture de localStorage (système externe) : synchronisation volontaire au montage
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setDays(Math.floor((Date.now() - ref) / 86400000))
   }, [])
 

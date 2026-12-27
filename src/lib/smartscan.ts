@@ -32,6 +32,7 @@ export function parseOff(barcode: string, p: OffProduct, source: string): SmartI
 }
 
 /** Conservé pour compatibilité : pas de catalogue partagé en version hors ligne. */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export function contribuerCatalogue(_code: string, _name: string, _category: string): void {}
 
 async function getJson(url: string, ms: number): Promise<unknown> {

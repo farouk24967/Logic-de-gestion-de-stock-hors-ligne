@@ -1,4 +1,4 @@
-import { localdbGet, localdbSave } from "./localdb"
+import { localdbGet } from "./localdb"
 import { saveFile } from "./files"
 import { useAuth } from "./store"
 
@@ -30,13 +30,18 @@ export async function exportBackup(username: string): Promise<string> {
   return name
 }
 
-/** Restaure une sauvegarde : remplace toutes les données actuelles. */
-export async function importBackup(file: File): Promise<void> {
-  let json: { app?: string; data?: Record<string, unknown> }
+/** Lit un fichier de sauvegarde (format Inventra ou ancien format de la page Base de données) sans rien modifier. */
+export async function parseBackupFile(file: File): Promise<Record<string, unknown>> {
+  let json: Record<string, unknown>
   try { json = JSON.parse(await file.text()) } catch { throw new Error("Ce fichier n'est pas une sauvegarde valide.") }
-  if (json.app !== "inventra" || !json.data || !Array.isArray(json.data.products)) {
-    throw new Error("Ce fichier n'est pas une sauvegarde Inventra.")
+  if (json.app === "inventra" && json.data && typeof json.data === "object") {
+    return json.data as Record<string, unknown>
   }
-  await localdbSave(currentId(), json.data)
-  localStorage.setItem(LAST_BACKUP_KEY, String(Date.now()))
+  const own = json[`app_data_${currentId()}`]
+  const first = Object.keys(json).find((k) => k.startsWith("app_data_"))
+  const entry = own ?? (first ? json[first] : undefined)
+  if (entry && typeof entry === "object" && Array.isArray((entry as Record<string, unknown>).products)) {
+    return entry as Record<string, unknown>
+  }
+  throw new Error("Ce fichier n'est pas une sauvegarde Inventra.")
 }

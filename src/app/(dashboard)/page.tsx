@@ -10,7 +10,7 @@ function fmtDZD(n: number) {
 }
 
 export default function DashboardPage() {
-  const { products, customers, sales, suppliers, expenses, inventory } = useData()
+  const { products, customers, sales, suppliers, expenses } = useData()
 
   const today = new Date().toISOString().split("T")[0]
   const thisMonth = new Date().getMonth()

@@ -1,14 +1,14 @@
 "use client"
 
-import { exportBackup as exportBackupFile, importBackup as importBackupFile } from "@/lib/backup"
+import { exportBackup as exportBackupFile } from "@/lib/backup"
 import { useState } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { useAuth, useData } from "@/lib/store"
 import {
   Package, Users, Truck, Briefcase, ShoppingCart, FileText, Tag,
-  TrendingDown, Percent, Bell, Download, Upload, AlertTriangle,
-  CheckCircle, UtensilsCrossed, Sofa, Globe, Warehouse, Factory,
+  TrendingDown, Percent, Bell, Download, Upload,
+  UtensilsCrossed, Sofa, Globe, Warehouse, Factory,
   Activity, Server, Hash
 } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
@@ -37,8 +37,6 @@ const ENTRIES: { key: keyof ReturnType<typeof useData.getState>; label: string; 
 export default function DatabasePage() {
   const { user } = useAuth()
   const data = useData()
-  const [importStatus, setImportStatus] = useState<"idle" | "success" | "error">("idle")
-  const [importMsg, setImportMsg] = useState("")
   const [expandedSection, setExpandedSection] = useState<string | null>(null)
 
   const count = (key: string) => {
@@ -47,33 +45,13 @@ export default function DatabasePage() {
   }
 
   const exportAll = async () => {
-    try {
-      const name = await exportBackupFile(user?.username || "")
-      setImportStatus("success"); setImportMsg(`Sauvegarde créée : ${name}`)
-    } catch (e) {
-      setImportStatus("error"); setImportMsg(e instanceof Error ? e.message : "Échec de la sauvegarde.")
-    }
-    setTimeout(() => { setImportStatus("idle"); setImportMsg("") }, 4000)
+    try { await exportBackupFile(user?.username || "") }
+    catch (e) { alert(e instanceof Error ? e.message : "Échec de la sauvegarde.") }
   }
 
+  // L'import passe par la page Sauvegarde, qui permet de choisir ce qui est restauré
   const importBackup = () => {
-    const input = document.createElement("input")
-    input.type = "file"
-    input.accept = ".json,application/json"
-    input.onchange = async (e) => {
-      const file = (e.target as HTMLInputElement).files?.[0]
-      if (!file) return
-      if (!confirm("Importer cette sauvegarde va REMPLACER toutes les données actuelles. Continuer ?")) return
-      try {
-        await importBackupFile(file)
-        setImportStatus("success"); setImportMsg("Données importées avec succès ! Rechargement...")
-        setTimeout(() => { window.location.href = "/" }, 1500)
-      } catch (err) {
-        setImportStatus("error"); setImportMsg(err instanceof Error ? err.message : "Fichier de sauvegarde invalide.")
-        setTimeout(() => { setImportStatus("idle"); setImportMsg("") }, 3000)
-      }
-    }
-    input.click()
+    window.location.href = "/sauvegarde/"
   }
 
   const totalItems = ENTRIES.reduce((sum, e) => sum + count(e.key), 0)
@@ -97,22 +75,6 @@ export default function DatabasePage() {
         </div>
       </div>
 
-      {importStatus === "success" && (
-        <Card className="border-green-200 bg-green-50/50 dark:border-green-800 dark:bg-green-900/10">
-          <CardContent className="flex items-center gap-3 p-4">
-            <CheckCircle className="h-5 w-5 text-green-500 flex-shrink-0" />
-            <p className="text-sm font-medium text-green-700 dark:text-green-300">{importMsg}</p>
-          </CardContent>
-        </Card>
-      )}
-      {importStatus === "error" && (
-        <Card className="border-red-200 bg-red-50/50 dark:border-red-800 dark:bg-red-900/10">
-          <CardContent className="flex items-center gap-3 p-4">
-            <AlertTriangle className="h-5 w-5 text-red-500 flex-shrink-0" />
-            <p className="text-sm text-red-600 dark:text-red-400">{importMsg}</p>
-          </CardContent>
-        </Card>
-      )}
 
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
         {ENTRIES.map((entry) => {

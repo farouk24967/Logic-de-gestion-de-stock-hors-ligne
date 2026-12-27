@@ -1,17 +1,37 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { HardDrive, Download, Upload, ShieldCheck, TriangleAlert } from "lucide-react"
-import { useAuth } from "@/lib/store"
-import { exportBackup, importBackup, lastBackupAt } from "@/lib/backup"
+import { HardDrive, Download, Upload, ShieldCheck, TriangleAlert, RotateCcw } from "lucide-react"
+import { useAuth, useData, DATA_SECTIONS, applySectionChoices, resetUserData, type SectionChoice } from "@/lib/store"
+import { exportBackup, lastBackupAt, parseBackupFile } from "@/lib/backup"
 import { isNativeApp } from "@/lib/files"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 
 const mo = (n: number) => (n / 1048576).toFixed(1) + " Mo"
 
+const SECTION_LABELS: Record<string, string> = {
+  products: "Produits", categories: "Catégories", customers: "Clients", suppliers: "Fournisseurs",
+  employees: "Employés", sales: "Ventes", inventory: "Mouvements de stock", expenses: "Dépenses",
+  coupons: "Coupons", notifications: "Notifications", menuItems: "Menu / Carte", tables: "Tables",
+  ecomChannels: "Canaux de vente", reorderRules: "Règles de réappro.", warehouses: "Entrepôts",
+  shipments: "Expéditions", serialBatches: "N° de série / lots", boms: "Nomenclatures",
+  pharmaStock: "Stock pharmacie", pharmaVentes: "Ventes pharmacie", settings: "Paramètres",
+}
+
+const CHOICES: { value: SectionChoice; label: string }[] = [
+  { value: "keep", label: "Garder mes données actuelles" },
+  { value: "replace", label: "Remplacer par la sauvegarde" },
+  { value: "clear", label: "Vider cette section" },
+]
+
+const sectionCount = (v: unknown) => (Array.isArray(v) ? String(v.length) : v ? "oui" : "—")
+
 export default function SauvegardePage() {
   const user = useAuth((s) => s.user)
+  const current = useData()
+  const currentRecord = current as unknown as Record<string, unknown>
   const fileRef = useRef<HTMLInputElement>(null)
   const [last, setLast] = useState<number | null>(null)
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
@@ -19,8 +39,15 @@ export default function SauvegardePage() {
   const [est, setEst] = useState<{ usage: number; quota: number } | null>(null)
   const [persisted, setPersisted] = useState<boolean | null>(null)
   const [installed, setInstalled] = useState(false) // application Windows ou Android (pas un navigateur)
+  const [now] = useState(() => Date.now()) // horodatage figé au montage (pas d'appel impur pendant le rendu)
+  const [pending, setPending] = useState<{ name: string; data: Record<string, unknown> } | null>(null)
+  const [choices, setChoices] = useState<Record<string, SectionChoice>>({})
+  const [resetOpen, setResetOpen] = useState(false)
+  const [resetText, setResetText] = useState("")
 
   useEffect(() => {
+    // Lecture de localStorage (système externe) : synchronisation volontaire au montage
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setLast(lastBackupAt())
     setInstalled(isNativeApp() || !!(window as unknown as { electronStorage?: unknown }).electronStorage)
     navigator.storage?.estimate?.().then((e) => setEst({ usage: e.usage ?? 0, quota: e.quota ?? 0 })).catch(() => {})
@@ -38,11 +65,37 @@ export default function SauvegardePage() {
     const f = e.target.files?.[0]
     e.target.value = ""
     if (!f) return
-    if (!confirm("Restaurer cette sauvegarde remplacera TOUTES les données actuelles. Continuer ?")) return
-    run(async () => { await importBackup(f); setTimeout(() => window.location.reload(), 800); return "Sauvegarde restaurée. Rechargement…" })
+    setMsg(null)
+    parseBackupFile(f)
+      .then((data) => { setPending({ name: f.name, data }); setChoices({}) })
+      .catch((err) => setMsg({ ok: false, text: err instanceof Error ? err.message : "Erreur" }))
   }
 
-  const days = last ? Math.floor((Date.now() - last) / 86400000) : null
+  const applyPending = () => {
+    if (!pending || !user) return
+    const changed = DATA_SECTIONS.filter((k) => choices[k] && choices[k] !== "keep")
+    if (changed.length === 0) { setMsg({ ok: false, text: "Aucune section n'est modifiée : choisissez au moins une action." }); return }
+    if (!confirm(`Appliquer vos choix à ${changed.length} section(s) ? Une sauvegarde de vos données actuelles sera téléchargée avant.`)) return
+    run(async () => {
+      await exportBackup(user.username)
+      await applySectionChoices(user.id, pending.data, choices)
+      await useData.getState().loadUserData(user.id)
+      setPending(null)
+      return "Vos choix sont appliqués. Une sauvegarde de vos anciennes données a été téléchargée."
+    })
+  }
+
+  const doReset = () => {
+    if (!user || resetText !== "REINITIALISER") return
+    run(async () => {
+      await resetUserData(user.id)
+      await useData.getState().loadUserData(user.id)
+      setResetOpen(false); setResetText("")
+      return "Compte réinitialisé : toutes les données de ce compte ont été effacées."
+    })
+  }
+
+  const days = last ? Math.floor((now - last) / 86400000) : null
 
   return (
     <div className="space-y-6 max-w-2xl">
@@ -66,6 +119,44 @@ export default function SauvegardePage() {
           {msg && <p className={`text-sm ${msg.ok ? "text-green-600" : "text-destructive"}`}>{msg.text}</p>}
         </CardContent>
       </Card>
+
+      {pending && (
+        <Card className="border-blue-500/50">
+          <CardHeader><CardTitle className="text-base">Choisir ce que vous restaurez</CardTitle></CardHeader>
+          <CardContent className="space-y-3 text-sm">
+            <p className="text-muted-foreground">
+              Fichier : <b>{pending.name}</b>. Pour chaque partie, choisissez l&apos;action. Par défaut, rien n&apos;est modifié.
+            </p>
+            <div className="space-y-2">
+              {DATA_SECTIONS.map((k) => {
+                const incoming = pending.data[k]
+                if (incoming === undefined) return null
+                return (
+                  <div key={k} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border rounded-lg p-3">
+                    <div>
+                      <div className="font-medium">{SECTION_LABELS[k] ?? k}</div>
+                      <div className="text-xs text-muted-foreground">
+                        Sur cet appareil : {sectionCount(currentRecord[k])} · Dans la sauvegarde : {sectionCount(incoming)}
+                      </div>
+                    </div>
+                    <select
+                      className="h-9 rounded-md border bg-background px-2 text-sm"
+                      value={choices[k] ?? "keep"}
+                      onChange={(e) => setChoices({ ...choices, [k]: e.target.value as SectionChoice })}
+                    >
+                      {CHOICES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+                    </select>
+                  </div>
+                )
+              })}
+            </div>
+            <div className="flex gap-2 flex-wrap">
+              <Button className="gap-2" disabled={busy} onClick={applyPending}>Appliquer mes choix</Button>
+              <Button variant="outline" disabled={busy} onClick={() => setPending(null)}>Annuler</Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       <Card>
         <CardHeader><CardTitle className="text-base flex items-center gap-2"><ShieldCheck size={18} /> Espace utilisé par vos données</CardTitle></CardHeader>
@@ -92,6 +183,28 @@ export default function SauvegardePage() {
               {persisted === false && <Button variant="outline" size="sm" onClick={async () => setPersisted(await navigator.storage.persist())}>Protéger mes données</Button>}
               {persisted === true && <p className="text-green-600">Données protégées contre l&apos;effacement automatique.</p>}
             </>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card className="border-red-500/50">
+        <CardHeader><CardTitle className="text-base text-red-600">Réinitialiser ce compte</CardTitle></CardHeader>
+        <CardContent className="space-y-3 text-sm">
+          <p className="text-muted-foreground">
+            Efface toutes les données de ce compte sur cet appareil (produits, ventes, clients…). Le compte reste utilisable.
+            Cette action est définitive : créez d&apos;abord une sauvegarde.
+          </p>
+          {!resetOpen ? (
+            <Button variant="destructive" className="gap-2" disabled={busy} onClick={() => setResetOpen(true)}><RotateCcw size={16} /> Réinitialiser…</Button>
+          ) : (
+            <div className="space-y-2">
+              <p>Pour confirmer, tapez <b>REINITIALISER</b> ci-dessous :</p>
+              <Input value={resetText} onChange={(e) => setResetText(e.target.value)} placeholder="REINITIALISER" />
+              <div className="flex gap-2 flex-wrap">
+                <Button variant="destructive" disabled={busy || resetText !== "REINITIALISER"} onClick={doReset}>Effacer toutes les données</Button>
+                <Button variant="outline" disabled={busy} onClick={() => { setResetOpen(false); setResetText("") }}>Annuler</Button>
+              </div>
+            </div>
           )}
         </CardContent>
       </Card>

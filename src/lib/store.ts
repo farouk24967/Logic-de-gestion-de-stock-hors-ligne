@@ -389,19 +389,6 @@ export async function initStorage() {
 
 // ─── Sync timer avec debounce ──────────────────────────────────────────────────
 
-let syncTimer: ReturnType<typeof setTimeout> | null = null
-function debouncedSyncToSupabase(userId: string, data: UserData) {
-  if (!isSupabaseConfigured) return
-  if (syncTimer) clearTimeout(syncTimer)
-  syncTimer = setTimeout(() => {
-    if (typeof navigator !== "undefined" && navigator.onLine) {
-      saveUserDataToSupabase(userId, data).catch(() => {})
-    } else {
-      enqueueSyncRequest(userId).catch(() => {})
-    }
-  }, 1000)
-}
-
 // ─── Merge bidirectionnel local ↔ Supabase ────────────────────────────────────
 
 function mergeUserData(local: UserData, remote: UserData): UserData {
@@ -545,16 +532,57 @@ export const useAuth = create<AuthState>((set, get) => ({
 }))
 
 /** Mutation sync : lit IndexedDB, applique la mutation, sauvegarde partout */
-async function withSync(userId: string, mutate: (data: UserData) => void) {
-  const rawData = await loadUserDataFromStorage(userId) || JSON.parse(JSON.stringify(EMPTY_DATA))
-  const data = { ...JSON.parse(JSON.stringify(EMPTY_DATA)), ...rawData }
-  mutate(data)
-  await saveUserDataToStorage(userId, data)
+// Les écritures sont mises en file d'attente : chaque modification repart des données
+// déjà enregistrées par la précédente. Sans cela, deux ventes ou une vente et une mise à jour
+// de stock lancées en même temps lisent la même copie, et la dernière écriture efface l'autre.
+let writeQueue: Promise<void> = Promise.resolve()
+
+function withSync(userId: string, mutate: (data: UserData) => void): Promise<void> {
+  const run = async () => {
+    const rawData = await loadUserDataFromStorage(userId) || JSON.parse(JSON.stringify(EMPTY_DATA))
+    const data = { ...JSON.parse(JSON.stringify(EMPTY_DATA)), ...rawData }
+    mutate(data)
+    await saveUserDataToStorage(userId, data)
+  }
+  const next = writeQueue.then(run, run)
+  writeQueue = next.catch(() => {})
+  return next
+}
+
+/** Sections de données restaurables (hors historique de suppression et date de synchro) */
+export const DATA_SECTIONS = Object.keys(EMPTY_DATA).filter((k) => k !== "lastSync" && k !== "deletedItems")
+
+export type SectionChoice = "keep" | "replace" | "clear"
+
+function freshCopy(v: unknown): unknown {
+  return v === undefined ? undefined : JSON.parse(JSON.stringify(v))
+}
+
+/** Applique section par section : garder l'existant, remplacer par la sauvegarde, ou vider. */
+export function applySectionChoices(userId: string, incoming: Record<string, unknown>, choices: Record<string, SectionChoice>): Promise<void> {
+  return withSync(userId, (data) => {
+    const target = data as unknown as Record<string, unknown>
+    const empty = EMPTY_DATA as unknown as Record<string, unknown>
+    for (const key of DATA_SECTIONS) {
+      const choice = choices[key] ?? "keep"
+      if (choice === "replace" && incoming[key] !== undefined) target[key] = incoming[key]
+      else if (choice === "clear") target[key] = freshCopy(empty[key])
+    }
+  })
+}
+
+/** Efface toutes les données de ce compte. Le compte reste utilisable. */
+export function resetUserData(userId: string): Promise<void> {
+  return withSync(userId, (data) => {
+    const target = data as unknown as Record<string, unknown>
+    const empty = EMPTY_DATA as unknown as Record<string, unknown>
+    for (const key of Object.keys(empty)) target[key] = freshCopy(empty[key])
+  })
 }
 
 // ─── Data Store ────────────────────────────────────────────────────────────────
 
-export const useData = create<DataState>((set, get) => ({
+export const useData = create<DataState>((set) => ({
   products: [], customers: [], suppliers: [], employees: [], sales: [],
   inventory: [], categories: [], expenses: [], coupons: [], notifications: [],
   settings: { ...DEFAULT_SETTINGS },
