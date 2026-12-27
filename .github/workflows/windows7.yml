@@ -71,7 +71,8 @@ jobs:
       - name: Electron 22 (dernière version compatible Windows 7)
         run: npm install --no-save --no-package-lock --ignore-scripts electron@22.3.27
       - name: Construire l'installateur (64 et 32 bits)
-        run: npx electron-builder --win nsis --x64 --ia32 --publish never -c.electronVersion=22.3.27 "-c.nsis.artifactName=Inventra-Windows7-10-Setup-${version}.exe"
+        shell: bash
+        run: npx electron-builder --win nsis --x64 --ia32 --publish never -c.electronVersion=22.3.27 '-c.nsis.artifactName=Inventra-Windows7-10-Setup-${version}.exe'
       - uses: actions/upload-artifact@v4
         with:
           name: Inventra-Windows7-et-10
