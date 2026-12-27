@@ -15,7 +15,8 @@ import { compressImage } from "@/lib/image"
 import { lookupBarcode, decodeBarcodeFromPhoto, displayName, contribuerCatalogue } from "@/lib/smartscan"
 import { PRESET_CATEGORIES, normCat } from "@/lib/smartsources"
 import { parseScan, findProductByScan, buildProductFromScan, playBeep } from "@/lib/scan"
-import { Plus, Search, Edit3, Trash2, Package, Image, Copy, Upload, Download, X, Camera, QrCode, Printer, Download as DownloadIcon, Sparkles, Loader2 } from "lucide-react"
+import { Plus, Search, Edit3, Trash2, Package, Image, Copy, Upload, Download, X, Camera, QrCode, Printer, Download as DownloadIcon, Sparkles, Loader2, History } from "lucide-react"
+import { ProductHistory } from "@/components/product-history"
 
 function fmtDZD(n: number) {
   return n.toLocaleString("fr-DZ", { style: "currency", currency: "DZD", minimumFractionDigits: 2 })
@@ -35,6 +36,7 @@ export default function ProductsPage() {
   const [tagInput, setTagInput] = useState("")
   const [filterCategory, setFilterCategory] = useState("")
   const [filterKind, setFilterKind] = useState("")
+  const [historyOf, setHistoryOf] = useState<Product | null>(null)
   const [filterStatus, setFilterStatus] = useState("")
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set())
   const [bulkDialog, setBulkDialog] = useState(false)
@@ -493,6 +495,7 @@ export default function ProductsPage() {
                           <div className="flex items-center justify-end gap-1">
                             <Button variant="ghost" size="icon-sm" onClick={() => openEdit(product)}><Edit3 size={14} /></Button>
                             <Button variant="ghost" size="icon-sm" onClick={() => openQr(product)}><QrCode size={14} /></Button>
+                            <Button variant="ghost" size="icon-sm" title="Historique des ventes" onClick={() => setHistoryOf(product)}><History size={14} /></Button>
                             <Button variant="ghost" size="icon-sm" onClick={() => duplicateProduct(product)}><Copy size={14} /></Button>
                             <Button variant="ghost" size="icon-sm" onClick={() => deleteProduct(product.id)}><Trash2 size={14} /></Button>
                           </div>
@@ -737,6 +740,7 @@ export default function ProductsPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <ProductHistory product={historyOf} onClose={() => setHistoryOf(null)} />
     </div>
   )
 }

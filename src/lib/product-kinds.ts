@@ -1,5 +1,5 @@
 export type ProductKind = "general" | "vetements" | "chaussures" | "aliment" | "electronique" | "voiture" | "moto"
-  | "materiau" | "electrique" | "cosmetique" | "optique"
+  | "numerique" | "materiau" | "electrique" | "cosmetique" | "optique"
   | "livre" | "bijou" | "outil" | "piece" | "consommable" | "medical" | "agricole" | "animalerie" | "meuble" | "papier" | "equipement"
 
 export type KindField = {
@@ -93,6 +93,17 @@ export const KINDS: { kind: ProductKind; label: string; icon: string; fields: Ki
       { key: "couleur", label: "Couleur", type: "text" },
       { key: "vin", label: "N° de châssis (VIN)", type: "text" },
       { key: "etat", label: "État", type: "select", options: CONDITION },
+    ],
+  },
+  {
+    kind: "numerique", label: "Produit numérique", icon: "🎮",
+    fields: [
+      { key: "type", label: "Type", type: "select", options: ["Code / clé", "Licence", "Abonnement", "Carte cadeau", "Recharge", "Formation / accès"] },
+      { key: "plateforme", label: "Plateforme / éditeur", type: "text", placeholder: "Steam, PlayStation, Netflix, Microsoft…" },
+      { key: "valeur", label: "Valeur faciale", type: "number" },
+      { key: "region", label: "Région", type: "text", placeholder: "Monde, Europe…" },
+      { key: "duree", label: "Durée d'accès / validité", type: "text", placeholder: "1 mois, 12 mois, à vie…" },
+      { key: "niveau", label: "Niveau / matière (formations)", type: "text" },
     ],
   },
   {
