@@ -9,7 +9,7 @@ import {
   TrendingDown, Sparkles, UtensilsCrossed, Sofa, Globe, Warehouse,
   Factory, Barcode, BarChart3, Pill, Activity, Receipt, Menu, Database,
   Languages, HardDrive
-  , Printer, Wallet, CalendarClock, ClipboardCheck, LifeBuoy, Wrench, CalendarRange
+  , Printer, Wallet, CalendarClock, ClipboardCheck, LifeBuoy, Wrench, CalendarRange, BookOpen
 } from "lucide-react"
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
 import { Button } from "@/components/ui/button"
@@ -111,6 +111,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <NavItem href="/ai" icon={<Sparkles size={20} />} label={t("Assistant IA")} active={pathname === "/ai"} />
           <NavItem href="/scan" icon={<Barcode size={20} />} label={t("Scan")} active={pathname === "/scan"} />
           <NavItem href="/analytics" icon={<BarChart3 size={20} />} label={t("Analyses")} active={pathname === "/analytics"} />
+          <NavItem href="/journal" icon={<BookOpen size={20} />} label={t("Journal")} active={pathname === "/journal"} />
           <NavItem href="/database" icon={<Database size={20} />} label={t("Base de données")} active={pathname === "/database"} />
 
           <p className="px-4 pt-4 pb-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{t("Catalogue")}</p>
