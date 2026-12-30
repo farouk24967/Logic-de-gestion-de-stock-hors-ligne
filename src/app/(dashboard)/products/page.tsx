@@ -13,8 +13,9 @@ import { kindDef, kindSummary } from "@/lib/product-kinds"
 import { allowedKinds } from "@/lib/kind-access"
 import { compressImage } from "@/lib/image"
 import { saveFile, isNativeApp } from "@/lib/files"
-import { lookupBarcode, decodeBarcodeFromPhoto, displayName, contribuerCatalogue } from "@/lib/smartscan"
-import { PRESET_CATEGORIES, normCat } from "@/lib/smartsources"
+import { contribuerCatalogue } from "@/lib/smartscan"
+import { BarcodeRecognizer, type ManualDraft } from "@/components/barcode-recognizer"
+import { useHardwareScanner } from "@/lib/use-hardware-scanner"
 import { parseScan, findProductByScan, buildProductFromScan, playBeep } from "@/lib/scan"
 import { Plus, Search, Edit3, Trash2, Package, Image, Copy, Upload, Download, X, Camera, QrCode, Printer, Download as DownloadIcon, Sparkles, Loader2, History } from "lucide-react"
 import { ProductHistory } from "@/components/product-history"
@@ -22,6 +23,8 @@ import { ProductHistory } from "@/components/product-history"
 function fmtDZD(n: number) {
   return n.toLocaleString("fr-DZ", { style: "currency", currency: "DZD", minimumFractionDigits: 2 })
 }
+
+const nowMs = () => Date.now()
 
 function emptyProduct(id: number): Product {
   return { id, name: "", sku: "", barcode: "", category: "", cost_price: 0, selling_price: 0, stock: 0, min_stock: 5, image: "", images: [], notes: "", tags: [], status: "active" }
@@ -49,12 +52,8 @@ export default function ProductsPage() {
   const [qrLoading, setQrLoading] = useState(false)
   const [scanOpen, setScanOpen] = useState(false)
   const [scanNote, setScanNote] = useState("")
-  const [smartOpen, setSmartOpen] = useState(false)
-  const [smartMode, setSmartMode] = useState<"choice" | "camera">("choice")
-  const [smartBusy, setSmartBusy] = useState("")
-  // Type de produit choisi à l'avance : sert de catégorie quand le produit n'est pas reconnu (vêtements, chaussures, articles locaux…)
-  const [smartType, setSmartType] = useState("")
-  const photoRef = useRef<HTMLInputElement>(null)
+  const [recOpen, setRecOpen] = useState(false)
+  const [recReq, setRecReq] = useState<{ code: string; n: number } | null>(null)
 
   const openQr = async (product: Product) => {
     setQrProduct(product)
@@ -140,72 +139,15 @@ export default function ProductsPage() {
     openEdit(created, "Nouveau produit ajouté automatiquement. Complétez le nom, le prix et le stock, puis enregistrez.")
   }
 
-  // Crée la catégorie si elle n'existe pas encore (couleur prédéfinie pour les catégories standard)
-  const ensureCategory = (name: string) => {
-    if (!name) return
+  // Reconnaissance par code-barres (caméra, scanner USB/Bluetooth ou saisie) : voir BarcodeRecognizer
+  const openManual = (d: ManualDraft, note: string) => {
     const st = useData.getState()
-    if (st.settings.categoriesChosen) return // catégories choisies par le commerçant : on n'en crée pas d'autres
-    if (st.categories.some((c) => normCat(c.name) === normCat(name))) return
-    const preset = PRESET_CATEGORIES.find((c) => normCat(c.name) === normCat(name))
-    st.addCategory({ id: Date.now(), name, description: "", color: preset?.color ?? "#6366f1" })
+    setEditing({ ...emptyProduct(st.getNextProductId()), sku: st.generateSku(""), barcode: d.barcode ?? "", image: d.image ?? "", images: d.image ? [d.image] : [] })
+    setScanNote(note)
+    setTab("general")
+    setDialogOpen(true)
   }
-
-  // Smart Scan : reconnaît le produit (code-barres) et préremplit la fiche ; le commerçant vérifie et valide.
-  const smartFinish = async (code: string, photo?: File) => {
-    const state = useData.getState()
-    const scan = parseScan(code)
-    const existing = scan.raw ? findProductByScan(state.products, scan) : undefined
-    if (existing) {
-      setSmartOpen(false)
-      openEdit(existing, `Produit déjà enregistré : « ${existing.name} ».`)
-      return
-    }
-    setSmartBusy("Recherche du produit…")
-    const info = scan.barcode && !scan.extra ? await lookupBarcode(scan.barcode) : null
-    // Catégories choisies : on ne garde que celle qui existe déjà chez le commerçant, sinon on laisse vide
-    const rawCat = info?.category || smartType
-    const cat = useData.getState().settings.categoriesChosen
-      ? (useData.getState().categories.find((c) => normCat(c.name) === normCat(rawCat))?.name ?? "")
-      : rawCat
-    ensureCategory(cat)
-    const base = buildProductFromScan(scan, state.getNextProductId(), state.generateSku(cat))
-    let image = info?.image || ""
-    if (!image && photo) {
-      try { image = await compressImage(photo) } catch { /* photo illisible : on continue sans image */ }
-    }
-    const filled: Product = info
-      ? { ...base, name: displayName(info), category: cat || base.category, image, images: image ? [image] : [], barcode: info.barcode, notes: info.detail ?? (info.brand ? `Marque : ${info.brand}` : "") }
-      : { ...base, category: cat || base.category, image, images: image ? [image] : [] }
-    setSmartBusy("")
-    setSmartOpen(false)
-    playBeep("ok")
-    openEdit(
-      filled,
-      info
-        ? `Reconnu via ${info.source} : vérifiez le nom et la catégorie, puis indiquez le prix et le stock.`
-        : "Produit non reconnu automatiquement : complétez la fiche, puis enregistrez."
-    )
-  }
-
-  const handlePhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    e.target.value = ""
-    if (!file) return
-    setSmartBusy("Analyse de la photo…")
-    const code = await decodeBarcodeFromPhoto(file)
-    if (code) await smartFinish(code, file)
-    else {
-      setSmartBusy("")
-      setSmartOpen(false)
-      let image = ""
-      try { image = await compressImage(file) } catch { /* ignoré */ }
-      const state = useData.getState()
-      openEdit(
-        { ...emptyProduct(state.getNextProductId()), sku: state.generateSku(""), image, images: image ? [image] : [] },
-        "Aucun code-barres lisible sur la photo : elle sert d'image du produit. Complétez la fiche, ou scannez le code-barres."
-      )
-    }
-  }
+  useHardwareScanner((c) => { setRecReq({ code: c, n: nowMs() }); setRecOpen(true) }, !dialogOpen)
 
   const duplicateProduct = (p: Product) => {
     const id = Date.now()
@@ -354,36 +296,12 @@ export default function ProductsPage() {
           <Button variant="outline" size="sm" onClick={importCsv} className="gap-1"><Upload size={14} />Import</Button>
           <Button variant="outline" size="sm" onClick={exportCsv} className="gap-1"><Download size={14} />Export</Button>
           <Button variant="outline" onClick={() => setScanOpen((v) => !v)} className="gap-2"><Camera size={16} />{scanOpen ? "Fermer le scan" : "Scanner"}</Button>
-          <Button variant="outline" onClick={() => { setSmartMode("choice"); setSmartOpen(true) }} className="gap-2"><Sparkles size={16} />Smart Scan</Button>
+          <Button variant="outline" onClick={() => { setRecReq(null); setRecOpen(true) }} className="gap-2"><Sparkles size={16} />Scanner et reconnaître le produit</Button>
           <Button onClick={openAdd} className="gap-2"><Plus size={16} />Ajouter</Button>
         </div>
       </div>
 
-      <input ref={photoRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={handlePhoto} />
-      <Dialog open={smartOpen} onOpenChange={(o) => { if (!smartBusy) setSmartOpen(o) }}>
-        <DialogContent className="max-w-md">
-          <DialogHeader><DialogTitle className="flex items-center gap-2"><Sparkles size={18} />Smart Scan</DialogTitle></DialogHeader>
-          {smartBusy ? (
-            <div className="flex items-center gap-3 py-6 justify-center text-sm"><Loader2 className="animate-spin" size={18} />{smartBusy}</div>
-          ) : smartMode === "camera" ? (
-            <CameraScanner onScan={(c) => smartFinish(c)} onClose={() => setSmartMode("choice")} className="mx-auto" />
-          ) : (
-            <div className="space-y-3">
-              <p className="text-sm text-muted-foreground">Scannez un code-barres ou photographiez le produit : la fiche est préremplie, vous vérifiez et validez. Livres, électroménager, fournitures, vêtements, chaussures et alimentation sont reconnus.</p>
-              <label className="block space-y-1 text-sm">
-                <span className="text-muted-foreground">Type de produit (si le produit n&apos;est pas reconnu)</span>
-                <select value={smartType} onChange={(e) => setSmartType(e.target.value)}
-                  className="w-full h-9 px-3 text-sm rounded-md border bg-background/50 focus:outline-none focus:ring-1 focus:ring-primary">
-                  <option value="">Automatique</option>
-                  {(settings.categoriesChosen ? categories : PRESET_CATEGORIES).map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}
-                </select>
-              </label>
-              <Button className="w-full gap-2" onClick={() => setSmartMode("camera")}><Camera size={16} />Scanner le code-barres</Button>
-              <Button variant="outline" className="w-full gap-2" onClick={() => photoRef.current?.click()}><Image size={16} />Prendre / choisir une photo</Button>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+      <BarcodeRecognizer open={recOpen} onOpenChange={setRecOpen} request={recReq} onEdit={openEdit} onManual={openManual} />
 
       {scanOpen && (
         <Card className="bg-card/50">
