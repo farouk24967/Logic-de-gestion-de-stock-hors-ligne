@@ -124,3 +124,99 @@ export function SeasonalUi({ slot }: { slot: SeasonalSlot }) {
     </div>
   )
 }
+
+
+const sidebarThemes = {
+  ramadan: { label: "Ramadan Moubarak", motif: "moon", className: "seasonal-ramadan", glow: "from-emerald-300/20 via-teal-300/5 to-transparent" },
+  "ramadan-last-ten": { label: "Les dix dernières nuits", motif: "star", className: "seasonal-last-ten", glow: "from-indigo-300/20 via-violet-300/5 to-transparent" },
+  "eid-fitr": { label: "Aïd el-Fitr", motif: "gift", className: "seasonal-eid-fitr", glow: "from-amber-200/25 via-yellow-100/5 to-transparent" },
+  "dhul-hijjah": { label: "Dhul Hijjah", motif: "calendar", className: "seasonal-dhul-hijjah", glow: "from-teal-300/20 via-cyan-200/5 to-transparent" },
+  arafah: { label: "Jour de Arafat", motif: "sunrise", className: "seasonal-arafah", glow: "from-sky-200/25 via-blue-300/5 to-transparent" },
+  "eid-adha": { label: "Aïd el-Adha", motif: "sparkles", className: "seasonal-eid-adha", glow: "from-orange-200/20 via-amber-200/5 to-transparent" },
+  "hijri-new-year": { label: "Nouvel an hégirien", motif: "moon", className: "seasonal-hijri", glow: "from-rose-200/20 via-fuchsia-200/5 to-transparent" },
+  ashura: { label: "Achoura", motif: "star", className: "seasonal-ashura", glow: "from-rose-300/15 via-red-300/5 to-transparent" },
+  mawlid: { label: "Mawlid Nabawi", motif: "sparkles", className: "seasonal-mawlid", glow: "from-violet-200/20 via-fuchsia-200/5 to-transparent" },
+  "isra-miraj": { label: "Isra et Mi'raj", motif: "moon", className: "seasonal-isra", glow: "from-indigo-200/20 via-sky-200/5 to-transparent" },
+  "mid-shaban": { label: "Nuit de Chaabane", motif: "star", className: "seasonal-shaban", glow: "from-cyan-200/20 via-teal-200/5 to-transparent" },
+  "new-year": { label: "Bonne année", motif: "sparkles", className: "seasonal-new-year", glow: "from-blue-200/20 via-cyan-200/5 to-transparent" },
+} as const
+
+/** Habillage plein hauteur du menu : la navigation et ses permissions restent inchangées. */
+export function SeasonalSidebarSkin({ children, username }: { children: React.ReactNode; username?: string }) {
+  const [config, setConfig] = useState<RemoteUiConfig>(SAFE_FALLBACK)
+  useEffect(() => {
+    let active = true
+    loadRemoteUiConfig().then((next) => { if (active) setConfig(next) })
+    return () => { active = false }
+  }, [])
+
+  const eventId = config.enabled ? getActiveSeasonalEvent(new Date(), config.hijriDateOffsetDays) : null
+  const campaign = eventId ? config.campaigns[eventId] : null
+  const enabled = !!campaign?.enabled
+  const theme = enabled && eventId ? sidebarThemes[eventId] : null
+  const Icon = theme ? ({ moon: Moon, star: Star, gift: Gift, calendar: CalendarDays, sunrise: Sunrise, sparkles: Sparkles } as const)[theme.motif] : Sparkles
+
+  return (
+    <div className={`seasonal-sidebar relative isolate flex h-full min-h-0 flex-col overflow-hidden ${theme?.className ?? "seasonal-default"}`}>
+      <div aria-hidden="true" className={`pointer-events-none absolute inset-x-0 top-0 h-64 bg-gradient-to-b ${theme?.glow ?? "from-primary/10 to-transparent"}`} />
+      <div aria-hidden="true" className="seasonal-sidebar-pattern pointer-events-none absolute inset-0 opacity-40" />
+      {theme && (
+        <div className="relative mx-4 mt-3 mb-1 overflow-hidden rounded-2xl border border-current/15 bg-white/[0.07] px-4 py-3 shadow-lg backdrop-blur-sm">
+          <div aria-hidden="true" className="pointer-events-none absolute -right-5 -top-7 h-24 w-24 rounded-full border border-current/20" />
+          <div aria-hidden="true" className="pointer-events-none absolute -right-1 top-0 h-16 w-16 rotate-45 rounded-xl border border-current/10" />
+          <div className="relative flex items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-current/20 bg-white/10">
+              <Icon className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-[9px] font-bold uppercase tracking-[0.2em] opacity-65">Inventra • Occasion spéciale</p>
+              <p className="truncate text-sm font-semibold">{theme.label}</p>
+            </div>
+          </div>
+        </div>
+      )}
+      {username && (
+        <div className="relative mx-4 mb-2 flex items-center gap-3 rounded-xl border border-current/10 bg-black/[0.04] px-3 py-2">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-current/20 bg-white/10 text-xs font-bold">
+            {username.slice(0, 2).toUpperCase()}
+          </div>
+          <div className="min-w-0">
+            <p className="text-[9px] font-medium uppercase tracking-wider opacity-60">Espace de travail</p>
+            <p className="truncate text-xs font-semibold">{username}</p>
+          </div>
+        </div>
+      )}
+      <div className="relative z-10 flex min-h-0 flex-1 flex-col">{children}</div>
+      <div aria-hidden="true" className="pointer-events-none relative h-2 shrink-0 overflow-hidden">
+        <div className="absolute inset-x-4 top-0 h-px bg-current opacity-20" />
+      </div>
+      <style jsx global>{`
+        .seasonal-sidebar { --sidebar-ink: rgba(255,255,255,.88); color: var(--sidebar-ink); }
+        .seasonal-sidebar-pattern {
+          background-image: radial-gradient(circle at 1px 1px, currentColor 1px, transparent 0), linear-gradient(135deg, transparent 48%, currentColor 49%, transparent 50%);
+          background-size: 22px 22px, 54px 54px; opacity: .055;
+        }
+        .seasonal-sidebar nav a { color: var(--sidebar-ink) !important; }
+        .seasonal-sidebar nav a:hover { background: rgba(255,255,255,.12) !important; color: #fff !important; }
+        .seasonal-sidebar nav a.bg-primary\\/10 { background: rgba(255,255,255,.2) !important; color: #fff !important; box-shadow: inset 3px 0 rgba(255,255,255,.8); }
+        .seasonal-sidebar nav p { color: rgba(255,255,255,.58) !important; }
+        .seasonal-sidebar .border-t, .seasonal-sidebar .border-b { border-color: rgba(255,255,255,.15) !important; }
+        .seasonal-default { background: hsl(var(--background)); color: hsl(var(--foreground)); }
+        .seasonal-default nav a { color: hsl(var(--muted-foreground)) !important; }
+        .seasonal-default nav a.bg-primary\\/10 { background: hsl(var(--primary) / .1) !important; color: hsl(var(--primary)) !important; box-shadow: none; }
+        .seasonal-ramadan { background: radial-gradient(ellipse at 90% 0%, #176b55 0%, transparent 48%), linear-gradient(160deg,#062e27,#06483d 52%,#032c29); }
+        .seasonal-last-ten { background: radial-gradient(ellipse at 90% 0%,#51428d 0%,transparent 45%),linear-gradient(160deg,#101027,#211b49 58%,#11152d); }
+        .seasonal-eid-fitr { --sidebar-ink:#fff9e9; background: radial-gradient(ellipse at 90% 0%,#98743b 0%,transparent 48%),linear-gradient(160deg,#302719,#6d542b 60%,#302719); }
+        .seasonal-dhul-hijjah { background: radial-gradient(ellipse at 90% 0%,#247c78 0%,transparent 45%),linear-gradient(160deg,#082f36,#07534d 60%,#092d38); }
+        .seasonal-arafah { background: radial-gradient(ellipse at 90% 0%,#367ca0 0%,transparent 48%),linear-gradient(160deg,#102c46,#164d70 58%,#102d4c); }
+        .seasonal-eid-adha { background: radial-gradient(ellipse at 90% 0%,#a75a36 0%,transparent 48%),linear-gradient(160deg,#38251f,#70402d 58%,#3a2922); }
+        .seasonal-hijri { background: radial-gradient(ellipse at 90% 0%,#8d496e 0%,transparent 48%),linear-gradient(160deg,#321b32,#542849 58%,#2b1c35); }
+        .seasonal-ashura { background: radial-gradient(ellipse at 90% 0%,#863e4c 0%,transparent 48%),linear-gradient(160deg,#2d1825,#4e202f 58%,#281925); }
+        .seasonal-mawlid { background: radial-gradient(ellipse at 90% 0%,#7651a1 0%,transparent 48%),linear-gradient(160deg,#241b40,#49306c 58%,#241c3e); }
+        .seasonal-isra { background: radial-gradient(ellipse at 90% 0%,#34518f 0%,transparent 48%),linear-gradient(160deg,#111b3c,#202e61 58%,#111a38); }
+        .seasonal-shaban { background: radial-gradient(ellipse at 90% 0%,#267c87 0%,transparent 48%),linear-gradient(160deg,#092f3a,#10515b 58%,#092e3b); }
+        .seasonal-new-year { background: radial-gradient(ellipse at 90% 0%,#376a9a 0%,transparent 48%),linear-gradient(160deg,#12243e,#23466d 58%,#12233e); }
+      `}</style>
+    </div>
+  )
+}
