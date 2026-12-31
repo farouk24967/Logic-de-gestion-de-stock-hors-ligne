@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { useState, useRef } from "react"
+import { useState, useRef, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -13,8 +13,10 @@ import { CategoryPicker } from "@/components/category-picker"
 import { useAuth, useData, StoreSettings, FEATURES, featureOn } from "@/lib/store"
 import { loadModule, saveModule } from "@/lib/modules-data"
 import { usePrefs } from "@/lib/menu-prefs"
+import { SEASONAL_PREVIEW_KEY } from "@/components/seasonal-ui"
+import type { SeasonalEventId } from "@/lib/remote-ui"
 import { MENU_ITEMS, WIDGETS, type UserPrefs } from "@/lib/prefs"
-import { Package, User, Camera, Globe, Mail, ExternalLink, MessageCircle, Share2, Trash2, Save, Download, Upload, UtensilsCrossed, ShoppingBag, Truck, Factory, Check, Pill, LayoutGrid } from "lucide-react"
+import { Package, User, Camera, Globe, Mail, ExternalLink, MessageCircle, Share2, Trash2, Save, Download, Upload, UtensilsCrossed, ShoppingBag, Truck, Factory, Check, Pill, LayoutGrid, Palette } from "lucide-react"
 
 export default function SettingsPage() {
   const router = useRouter()
@@ -28,6 +30,14 @@ export default function SettingsPage() {
   const [profilePic, setProfilePic] = useState("")
   const [menuPrefs, setMenuPrefs] = useState<UserPrefs>(usePrefs.getState().prefs)
   const [menuMsg, setMenuMsg] = useState("")
+  const [seasonalPreview, setSeasonalPreview] = useState("auto")
+  useEffect(() => { setSeasonalPreview(localStorage.getItem(SEASONAL_PREVIEW_KEY) ?? "auto") }, [])
+  const updateSeasonalPreview = (value: string) => {
+    setSeasonalPreview(value)
+    if (value === "auto") localStorage.removeItem(SEASONAL_PREVIEW_KEY)
+    else localStorage.setItem(SEASONAL_PREVIEW_KEY, value)
+    window.dispatchEvent(new Event("inventra-seasonal-preview"))
+  }
 
   const handleSave = () => {
     updateSettings(form)
@@ -179,6 +189,37 @@ export default function SettingsPage() {
             </div>
           </CardContent>
         </Card>
+
+        {user?.isAdmin && (
+          <Card className="bg-card/50">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2"><Palette className="h-5 w-5 text-primary" />Thèmes des fêtes et occasions</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <p className="text-sm text-muted-foreground">Le mode automatique suit le calendrier. Choisissez une occasion pour prévisualiser immédiatement son habillage dans les menus mobile et ordinateur. Ce réglage est local à cet appareil et n'affecte pas les autres comptes.</p>
+              <label className="block space-y-2">
+                <span className="text-sm font-medium">Occasion à afficher</span>
+                <select value={seasonalPreview} onChange={(e) => updateSeasonalPreview(e.target.value)} className="h-10 w-full rounded-md border bg-background px-3 text-sm">
+                  <option value="auto">Automatique (calendrier)</option>
+                  <option value="off">Désactiver les décorations saisonnières</option>
+                  <option value="ramadan">Ramadan</option>
+                  <option value="ramadan-last-ten">Les dix dernières nuits du Ramadan</option>
+                  <option value="eid-fitr">Aïd el-Fitr</option>
+                  <option value="dhul-hijjah">Dhul Hijjah</option>
+                  <option value="arafah">Jour de Arafat</option>
+                  <option value="eid-adha">Aïd el-Adha</option>
+                  <option value="hijri-new-year">Nouvel an hégirien</option>
+                  <option value="ashura">Achoura</option>
+                  <option value="mawlid">Mawlid Nabawi</option>
+                  <option value="isra-miraj">Isra et Mi'raj</option>
+                  <option value="mid-shaban">Mi-Chaabane</option>
+                  <option value="new-year">Nouvel an grégorien</option>
+                </select>
+              </label>
+              <p className="text-xs text-muted-foreground">La sélection manuelle sert à tester le design. Revenez sur « Automatique » pour réactiver le calendrier.</p>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Menus et tableau de bord : ce que vous voulez voir */}
         <Card className="bg-card/50">
