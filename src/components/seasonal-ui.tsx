@@ -231,6 +231,19 @@ export function SeasonalSidebarSkin({ children, username }: { children: React.Re
         .seasonal-isra { background: radial-gradient(ellipse at 90% 0%,#34518f 0%,transparent 48%),linear-gradient(160deg,#111b3c,#202e61 58%,#111a38); }
         .seasonal-shaban { background: radial-gradient(ellipse at 90% 0%,#267c87 0%,transparent 48%),linear-gradient(160deg,#092f3a,#10515b 58%,#092e3b); }
         .seasonal-new-year { background: radial-gradient(ellipse at 90% 0%,#376a9a 0%,transparent 48%),linear-gradient(160deg,#12243e,#23466d 58%,#12233e); }
+        .seasonal-sidebar::after { position:absolute; z-index:0; right:-.35rem; top:8rem; pointer-events:none; font-size:8rem; line-height:1; opacity:.075; font-family:Georgia,serif; transform:rotate(-12deg); }
+        .seasonal-ramadan::after { content:"☾"; color:#d9f99d; font-size:11rem; right:.4rem; top:5.5rem; }
+        .seasonal-last-ten::after { content:"✦"; color:#ddd6fe; font-size:10rem; right:1rem; top:6rem; }
+        .seasonal-eid-fitr::after { content:"✧"; color:#fde68a; font-size:10rem; right:.8rem; top:6rem; }
+        .seasonal-dhul-hijjah::after { content:"◇"; color:#99f6e4; font-size:10rem; right:.8rem; top:6rem; }
+        .seasonal-arafah::after { content:"△"; color:#bae6fd; font-size:10rem; right:.8rem; top:6rem; }
+        .seasonal-eid-adha::after { content:"✺"; color:#fed7aa; font-size:9rem; right:.8rem; top:6rem; }
+        .seasonal-hijri::after { content:"☾"; color:#fbcfe8; font-size:10rem; right:.8rem; top:6rem; }
+        .seasonal-ashura::after { content:"✧"; color:#fecdd3; font-size:9rem; right:.8rem; top:6rem; }
+        .seasonal-mawlid::after { content:"۞"; color:#e9d5ff; font-size:9rem; right:.8rem; top:6rem; }
+        .seasonal-isra::after { content:"☾"; color:#c7d2fe; font-size:10rem; right:.8rem; top:6rem; }
+        .seasonal-shaban::after { content:"✦"; color:#a5f3fc; font-size:10rem; right:.8rem; top:6rem; }
+        .seasonal-new-year::after { content:"✧"; color:#bfdbfe; font-size:10rem; right:.8rem; top:6rem; }
       `}</style>
     </div>
   )
