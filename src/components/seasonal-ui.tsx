@@ -229,6 +229,12 @@ export function SeasonalSidebarSkin({ children, username }: { children: React.Re
         .seasonal-sidebar nav a { color: var(--sidebar-ink) !important; }
         .seasonal-sidebar nav summary { color: rgba(255,255,255,.72) !important; }
         .seasonal-sidebar nav summary:hover { color: #fff !important; }
+        .seasonal-sidebar nav details[open] > summary { background: rgba(255,255,255,.08); color: #fff !important; }
+        .seasonal-default nav summary { color: hsl(var(--muted-foreground)) !important; }
+        .seasonal-default nav details[open] > summary { background: hsl(var(--accent)); color: hsl(var(--accent-foreground)) !important; }
+        .seasonal-default nav a { color: hsl(var(--foreground)) !important; }
+        .seasonal-default nav a:hover { background: hsl(var(--accent)) !important; color: hsl(var(--accent-foreground)) !important; }
+        .seasonal-default nav a.bg-primary\\/10 { background: hsl(var(--primary) / .12) !important; color: hsl(var(--primary)) !important; }
         .seasonal-sidebar nav a:hover { background: rgba(255,255,255,.12) !important; color: #fff !important; }
         .seasonal-sidebar nav a.bg-primary\\/10 { background: rgba(255,255,255,.2) !important; color: #fff !important; box-shadow: inset 3px 0 rgba(255,255,255,.8); }
         .seasonal-sidebar nav p { color: rgba(255,255,255,.58) !important; }

@@ -219,3 +219,23 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+
+/* Contraste explicite des listes natives (Android, Chrome, desktop). */
+@layer base {
+  select {
+    color: var(--foreground);
+    background-color: var(--background);
+    color-scheme: light dark;
+  }
+  select option,
+  select optgroup {
+    color: #172033;
+    background-color: #ffffff;
+  }
+  .dark select option,
+  .dark select optgroup {
+    color: #f4f6fb;
+    background-color: #171c2b;
+  }
+}

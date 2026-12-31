@@ -191,7 +191,7 @@ export default function SettingsPage() {
               <div className="space-y-2">
                 <label className="text-sm font-medium">Langue</label>
                 <select value={form.language} onChange={(e) => setForm({ ...form, language: e.target.value })}
-                  className="w-full h-9 px-3 text-sm rounded-md border bg-background/50">
+                  className="w-full h-10 px-3 text-sm rounded-md border border-input bg-background text-foreground shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                   <option value="fr">Français</option>
                   <option value="ar">العربية</option>
                   <option value="en">English</option>
@@ -218,7 +218,7 @@ export default function SettingsPage() {
               <p className="text-sm text-muted-foreground">Le mode automatique suit les dates. Choisissez une fête pour prévisualiser immédiatement sa bannière et son habillage dans les menus. Ce réglage est enregistré sur cet appareil.</p>
               <label className="block space-y-2">
                 <span className="text-sm font-medium">Occasion à afficher</span>
-                <select value={seasonalPreview} onChange={(e) => updateSeasonalPreview(e.target.value)} className="h-10 w-full rounded-md border bg-background px-3 text-sm">
+                <select value={seasonalPreview} onChange={(e) => updateSeasonalPreview(e.target.value)} className="h-11 w-full rounded-md border border-input bg-background text-foreground px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                   <option value="auto">Automatique (calendrier)</option>
                   <option value="off">Désactiver les décorations saisonnières</option>
                   <option value="ramadan">Ramadan</option>
@@ -245,7 +245,7 @@ export default function SettingsPage() {
               <p className="text-xs text-muted-foreground">La sélection manuelle sert à tester le design. Revenez sur « Automatique » pour réactiver le calendrier.</p>
               <label className="block space-y-2">
                 <span className="text-sm font-medium">Ajustement du calendrier hégirien</span>
-                <select value={hijriOffset} onChange={(e) => updateHijriOffset(e.target.value)} className="h-10 w-full rounded-md border bg-background px-3 text-sm">
+                <select value={hijriOffset} onChange={(e) => updateHijriOffset(e.target.value)} className="h-11 w-full rounded-md border border-input bg-background text-foreground px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                   <option value="-2">-2 jours</option><option value="-1">-1 jour</option><option value="0">Aucun ajustement</option><option value="1">+1 jour</option><option value="2">+2 jours</option>
                 </select>
               </label>
