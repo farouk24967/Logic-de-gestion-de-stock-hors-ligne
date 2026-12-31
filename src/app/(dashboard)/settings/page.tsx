@@ -249,6 +249,45 @@ export default function SettingsPage() {
 
         <Card className="bg-card/50">
           <CardHeader>
+            <CardTitle className="flex items-center gap-2"><Check className="h-5 w-5 text-primary" />Programme de fidélité</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <p className="text-sm text-muted-foreground">Configurez les points gagnés à chaque achat et les réductions que le client peut utiliser à la caisse. Les réglages sont conservés avec les données locales de votre magasin.</p>
+            {(() => {
+              const loyalty = form.loyalty ?? { enabled: true, spendPerPoint: 100, rewardPoints: 100, rewards: [
+                { id: "reward-5", label: "Réduction 5 %", type: "percentage" as const, value: 5 },
+                { id: "reward-10", label: "Réduction 10 %", type: "percentage" as const, value: 10 },
+                { id: "reward-500", label: "Réduction 500 DA", type: "fixed" as const, value: 500 },
+              ] }
+              const updateLoyalty = (patch: Partial<typeof loyalty>) => setForm((current) => ({ ...current, loyalty: { ...loyalty, ...patch } }))
+              return <>
+                <button type="button" onClick={() => updateLoyalty({ enabled: !loyalty.enabled })}
+                  className="w-full flex items-center justify-between gap-3 rounded-lg border p-3 text-left hover:bg-muted/50">
+                  <span><span className="block text-sm font-medium">Activer le programme</span><span className="block text-xs text-muted-foreground">Attribuer et utiliser des points de fidélité</span></span>
+                  <span className={`h-6 w-11 rounded-full p-0.5 transition-colors ${loyalty.enabled ? "bg-primary" : "bg-muted"}`}><span className={`block h-5 w-5 rounded-full bg-white transition-transform ${loyalty.enabled ? "translate-x-5" : ""}`} /></span>
+                </button>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="space-y-1"><label className="text-sm font-medium">Montant dépensé pour 1 point (DA)</label><Input type="number" min="1" value={loyalty.spendPerPoint} onChange={(e) => updateLoyalty({ spendPerPoint: Math.max(1, Number(e.target.value) || 1) })} /></div>
+                  <div className="space-y-1"><label className="text-sm font-medium">Points nécessaires pour une récompense</label><Input type="number" min="1" value={loyalty.rewardPoints} onChange={(e) => updateLoyalty({ rewardPoints: Math.max(1, Number(e.target.value) || 1) })} /></div>
+                </div>
+                <div className="space-y-3">
+                  <p className="text-sm font-semibold">Réductions disponibles (2 à 3 choix)</p>
+                  {loyalty.rewards.slice(0, 3).map((reward, index) => (
+                    <div key={reward.id} className="grid grid-cols-1 sm:grid-cols-[1fr_150px_110px] gap-2 rounded-lg border p-3">
+                      <div className="space-y-1"><label className="text-xs text-muted-foreground">Nom de la récompense</label><Input value={reward.label} onChange={(e) => updateLoyalty({ rewards: loyalty.rewards.map((item, i) => i === index ? { ...item, label: e.target.value } : item) })} /></div>
+                      <div className="space-y-1"><label className="text-xs text-muted-foreground">Type de réduction</label><select value={reward.type} onChange={(e) => updateLoyalty({ rewards: loyalty.rewards.map((item, i) => i === index ? { ...item, type: e.target.value as "percentage" | "fixed" } : item) })} className="w-full h-9 rounded-md border bg-background px-3 text-sm"><option value="percentage">Pourcentage (%)</option><option value="fixed">Montant (DA)</option></select></div>
+                      <div className="space-y-1"><label className="text-xs text-muted-foreground">Valeur</label><Input type="number" min="0" max={reward.type === "percentage" ? 100 : undefined} value={reward.value} onChange={(e) => updateLoyalty({ rewards: loyalty.rewards.map((item, i) => i === index ? { ...item, value: Math.max(0, Number(e.target.value) || 0) } : item) })} /></div>
+                    </div>
+                  ))}
+                </div>
+              </>
+            })()}
+            <p className="text-xs text-muted-foreground">Les clients conservent leurs points existants. Désactiver le programme ne supprime aucun historique.</p>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-card/50">
+          <CardHeader>
             <CardTitle className="flex items-center gap-2"><Package className="h-5 w-5 text-primary" />Mon commerce</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
