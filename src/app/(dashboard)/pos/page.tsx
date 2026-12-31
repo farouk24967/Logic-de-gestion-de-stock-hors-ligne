@@ -100,11 +100,15 @@ export default function POSPage() {
     return () => { cancelled = true }
   }, [showReceipt, ticketData])
 
-  const filtered = products.filter(
-    (p) =>
-      p.name.toLowerCase().includes(search.toLowerCase()) ||
-      p.sku.toLowerCase().includes(search.toLowerCase())
-  )
+  const filtered = useMemo(() => {
+    const query = search.trim().toLowerCase()
+    if (!query) return products
+    return products.filter(
+      (p) =>
+        p.name.toLowerCase().includes(query) ||
+        p.sku.toLowerCase().includes(query)
+    )
+  }, [products, search])
 
   useEffect(() => {
     if (!feedback) return
