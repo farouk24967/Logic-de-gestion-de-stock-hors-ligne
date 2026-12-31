@@ -31,11 +31,20 @@ export default function SettingsPage() {
   const [menuPrefs, setMenuPrefs] = useState<UserPrefs>(usePrefs.getState().prefs)
   const [menuMsg, setMenuMsg] = useState("")
   const [seasonalPreview, setSeasonalPreview] = useState("auto")
-  useEffect(() => { setSeasonalPreview(localStorage.getItem(SEASONAL_PREVIEW_KEY) ?? "auto") }, [])
+  const [hijriOffset, setHijriOffset] = useState("0")
+  useEffect(() => {
+    setSeasonalPreview(localStorage.getItem(SEASONAL_PREVIEW_KEY) ?? "auto")
+    setHijriOffset(localStorage.getItem("inventra:hijri-date-offset:v1") ?? "0")
+  }, [])
   const updateSeasonalPreview = (value: string) => {
     setSeasonalPreview(value)
     if (value === "auto") localStorage.removeItem(SEASONAL_PREVIEW_KEY)
     else localStorage.setItem(SEASONAL_PREVIEW_KEY, value)
+    window.dispatchEvent(new Event("inventra-seasonal-preview"))
+  }
+  const updateHijriOffset = (value: string) => {
+    setHijriOffset(value)
+    localStorage.setItem("inventra:hijri-date-offset:v1", value)
     window.dispatchEvent(new Event("inventra-seasonal-preview"))
   }
 
@@ -217,6 +226,13 @@ export default function SettingsPage() {
                 </select>
               </label>
               <p className="text-xs text-muted-foreground">La sélection manuelle sert à tester le design. Revenez sur « Automatique » pour réactiver le calendrier.</p>
+              <label className="block space-y-2">
+                <span className="text-sm font-medium">Ajustement du calendrier hégirien</span>
+                <select value={hijriOffset} onChange={(e) => updateHijriOffset(e.target.value)} className="h-10 w-full rounded-md border bg-background px-3 text-sm">
+                  <option value="-2">-2 jours</option><option value="-1">-1 jour</option><option value="0">Aucun ajustement</option><option value="1">+1 jour</option><option value="2">+2 jours</option>
+                </select>
+              </label>
+              <p className="text-xs text-muted-foreground">Ajustez la date calculée pour l'aligner avec l'annonce locale en Algérie. Ce réglage reste enregistré sur cet appareil.</p>
             </CardContent>
           </Card>
         )}
