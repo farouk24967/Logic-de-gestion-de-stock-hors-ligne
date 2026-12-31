@@ -43,7 +43,13 @@ type Feedback = {
 }
 
 export default function POSPage() {
-  const { products, addSale, updateProductStock, customers, settings } = useData()
+  // Sélecteurs ciblés : les changements de l'historique des ventes ne doivent pas
+  // provoquer le rendu complet de l'écran de caisse ou de la liste clients.
+  const products = useData((s) => s.products)
+  const addSale = useData((s) => s.addSale)
+  const updateProductStock = useData((s) => s.updateProductStock)
+  const customers = useData((s) => s.customers)
+  const settings = useData((s) => s.settings)
   const [cart, setCart] = useState<CartItem[]>([])
   const cartRef = useRef<CartItem[]>([])
   const feedbackSeq = useRef(0)
@@ -64,7 +70,7 @@ export default function POSPage() {
     customerName?: string
     pointsEarned: number
   } | null>(null)
-  const { user } = useAuth()
+  const user = useAuth((s) => s.user)
   const [ticketUrl, setTicketUrl] = useState("")
   const [ticketBusy, setTicketBusy] = useState<"pdf" | "png" | null>(null)
   const [ticketError, setTicketError] = useState("")
