@@ -49,13 +49,13 @@ Exemple minimal :
 }
 ```
 
-Composants acceptés : `banner`, `card`, `carousel`, `button`. Emplacements : `top`, `content`. Thèmes : `emerald`, `midnight`, `sand`, `blue`, `neutral`. Les boutons et liens ne peuvent pointer que vers une liste de routes internes approuvées.
+Composants acceptés : `banner`, `card`, `carousel`, `button`. Emplacements : `top`, `content`. Thèmes : `emerald`, `midnight`, `sand`, `blue`, `rose`, `teal`, `violet`, `gold`, `terracotta`, `sky`, `burgundy`, `neutral`. Chaque thème possède un dégradé, des accents et un motif décoratif adaptés. Les boutons et liens ne peuvent pointer que vers une liste de routes internes approuvées.
 
 ## Calendrier saisonnier
 
 La détection locale utilise le calendrier Umm al-Qura via `Intl.DateTimeFormat`, dans le fuseau `Africa/Algiers`. Les dates hégiriennes restent indicatives : l'observation locale du croissant peut créer un décalage. `hijriDateOffsetDays` permet un ajustement de -2 à +2 jours dans le JSON distant.
 
-Campagnes intégrées : Ramadan, les dix dernières nuits du Ramadan, Aïd el-Fitr, les dix premiers jours de Dhul Hijjah, jour de Arafat, Aïd el-Adha, nouvel an hégirien, Achoura, Mawlid, Isra et Mi'raj, milieu de Chaabane et Nouvel An grégorien. Les campagnes de fêtes sont des thèmes d'interface et messages, pas des règles commerciales.
+Campagnes intégrées : Ramadan (émeraude et or), les dix dernières nuits (bleu nuit), Aïd el-Fitr (or), les dix premiers jours de Dhul Hijjah (vert canard), jour de Arafat (ciel et turquoise), Aïd el-Adha (terre cuite), nouvel an hégirien (rose), Achoura (bordeaux), Mawlid (violet), Isra et Mi'raj (indigo nocturne), milieu de Chaabane (turquoise) et Nouvel An grégorien (bleu moderne). Chaque bannière possède sa palette, ses accents, son motif géométrique discret et une mise en page responsive. Les campagnes de fêtes sont des thèmes d'interface et messages, pas des règles commerciales.
 
 Le thème du Nouvel An grégorien est volontairement neutre et ne contient aucun symbole de Noël (sapin, Père Noël ou décorations de Noël).
 
