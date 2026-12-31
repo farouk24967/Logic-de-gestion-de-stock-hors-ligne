@@ -90,6 +90,8 @@ export type Product = {
   expiry?: string; lot?: string
   /** Type de produit (vêtements, chaussures, aliment, voiture, moto…) et ses informations propres */
   kind?: ProductKind; attrs?: Record<string, string>
+  /** Fournisseur habituel et référence fabricant (optionnels). */
+  supplierId?: number; reference?: string
 }
 
 /** Mouvement de crédit/dette : montant > 0 = on augmente ce qui est dû, < 0 = paiement reçu/effectué */

@@ -127,7 +127,7 @@ export default function POSPage() {
     const info = await lookupBarcode(code)
     setQuick((q) => (q && q.barcode === code ? {
       ...q, busy: false, name: info ? displayName(info) : "", category: info?.category ?? "",
-      note: info ? `Reconnu (${info.source}) : vérifiez le nom, puis indiquez le prix et le stock.` : "Produit non reconnu : saisissez son nom et son prix.",
+      note: info ? `Reconnu (${info.source}) : vérifiez le nom, puis indiquez le prix et le stock.` : "Produit non trouvé dans les bases externes. Vous pouvez créer sa fiche manuellement : saisissez son nom et son prix.",
     } : q))
   }
 

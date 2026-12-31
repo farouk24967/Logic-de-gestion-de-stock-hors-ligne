@@ -11,6 +11,19 @@ export type SmartInfoBase = {
   source: string
   /** Texte prêt pour le champ « notes » (ex. auteur et éditeur d'un livre). */
   detail?: string
+  /** Référence fabricant / modèle (MPN), uniquement si la source la donne. */
+  reference?: string
+  subcategory?: string
+  description?: string
+  /** Informations techniques disponibles (libellé → valeur), jamais inventées. */
+  specs?: Record<string, string>
+}
+
+/** Retire les entrées vides d'un objet de caractéristiques. */
+export function cleanSpecs(o: Record<string, string | undefined>): Record<string, string> | undefined {
+  const out: Record<string, string> = {}
+  for (const [k, v] of Object.entries(o)) if (v && v.trim()) out[k] = v.trim()
+  return Object.keys(out).length ? out : undefined
 }
 
 /** Catégories proposées par défaut au commerçant (il peut les modifier ou en ajouter). */
@@ -87,6 +100,8 @@ export function parseOpenLibrary(isbn: string, json: unknown): SmartInfoBase | n
     brand: "", quantity: "", category: "Livres",
     image: https(s(cover.medium) || s(cover.small) || s(cover.large)),
     source: "Open Library",
+    description: s(rec.notes) || undefined,
+    specs: cleanSpecs({ Auteur: authors.join(", "), Éditeur: publisher, "Date de publication": s(rec.publish_date), Pages: rec.number_of_pages ? String(rec.number_of_pages) : "", ISBN: isbn }),
     detail: [authors.length ? `Auteur : ${authors.join(", ")}` : "", publisher ? `Éditeur : ${publisher}` : "", `ISBN : ${isbn}`].filter(Boolean).join(" · "),
   }
 }
@@ -105,6 +120,8 @@ export function parseGoogleBooks(isbn: string, json: unknown): SmartInfoBase | n
     brand: "", quantity: "", category: "Livres",
     image: https(s(links.thumbnail) || s(links.smallThumbnail)),
     source: "Google Books",
+    description: s(v.description).slice(0, 600) || undefined,
+    specs: cleanSpecs({ Auteur: authors.join(", "), Éditeur: s(v.publisher), "Date de publication": s(v.publishedDate), Pages: v.pageCount ? String(v.pageCount) : "", Langue: s(v.language), ISBN: isbn }),
     detail: [authors.length ? `Auteur : ${authors.join(", ")}` : "", s(v.publisher) ? `Éditeur : ${s(v.publisher)}` : "", `ISBN : ${isbn}`].filter(Boolean).join(" · "),
   }
 }
@@ -123,5 +140,8 @@ export function parseUpcItemDb(barcode: string, json: unknown): SmartInfoBase | 
     category: s(it.category),
     image: https(s(imgs[0])),
     source: "UPCitemdb",
+    reference: s(it.model) || s(it.mpn) || undefined,
+    description: s(it.description).slice(0, 600) || undefined,
+    specs: cleanSpecs({ Modèle: s(it.model), Couleur: s(it.color), Dimensions: s(it.dimension), Poids: s(it.weight) }),
   }
 }
