@@ -250,6 +250,9 @@ export type Notification = {
   read: boolean; date: string; link?: string
 }
 
+export type LoyaltyReward = { id: string; label: string; type: "percentage" | "fixed"; value: number }
+export type LoyaltySettings = { enabled: boolean; spendPerPoint: number; rewardPoints: number; rewards: LoyaltyReward[] }
+
 export type StoreSettings = {
   _updatedAt?: number;
   storeName: string; email: string; phone: string; address: string
@@ -257,6 +260,8 @@ export type StoreSettings = {
   facebook: string; instagram: string; tiktok: string; twitter: string
   whatsapp: string
   businessType: BusinessType
+  /** Paramètres de fidélité ; facultatifs pour compatibilité avec les anciennes sauvegardes. */
+  loyalty?: LoyaltySettings
   /** Métiers activés (plusieurs possibles). Absent = seulement businessType. */
   modules?: BusinessType[]
   /** Options activables (absent = activé) */
@@ -388,6 +393,11 @@ const DEFAULT_SETTINGS: StoreSettings = {
   currency: "DZD", language: "fr", logo: "",
   facebook: "", instagram: "", tiktok: "", twitter: "", whatsapp: "",
   businessType: "retail", onboarded: true,
+  loyalty: { enabled: true, spendPerPoint: 100, rewardPoints: 100, rewards: [
+    { id: "reward-5", label: "Réduction 5 %", type: "percentage", value: 5 },
+    { id: "reward-10", label: "Réduction 10 %", type: "percentage", value: 10 },
+    { id: "reward-500", label: "Réduction 500 DA", type: "fixed", value: 500 },
+  ] },
 }
 
 const EMPTY_DATA: UserData = {
@@ -664,6 +674,7 @@ function hydrateUserData(rawData: Partial<UserData> | null): UserData {
   // plus tard au profil client. On complète chaque fiche sans supprimer
   // les propriétés historiques ou les champs personnalisés.
   if (!Array.isArray(data.customers)) data.customers = []
+  data.settings = { ...DEFAULT_SETTINGS, ...(data.settings || {}), loyalty: { ...DEFAULT_SETTINGS.loyalty!, ...(data.settings?.loyalty || {}), rewards: Array.isArray(data.settings?.loyalty?.rewards) ? data.settings.loyalty.rewards : DEFAULT_SETTINGS.loyalty!.rewards } }
   data.customers = data.customers.filter((customer) => customer && typeof customer === "object").map((customer) => ({
     ...customer,
     id: Number.isFinite(Number(customer.id)) ? Number(customer.id) : 0,
