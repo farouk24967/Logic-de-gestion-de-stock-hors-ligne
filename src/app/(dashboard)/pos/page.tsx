@@ -63,6 +63,7 @@ export default function POSPage() {
   const [couponMessage, setCouponMessage] = useState("")
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash")
   const [selectedCustomerId, setSelectedCustomerId] = useState<number | undefined>(undefined)
+  const [selectedRewardId, setSelectedRewardId] = useState("")
   const [showReceipt, setShowReceipt] = useState(false)
   const [lastSale, setLastSale] = useState<{
     id: number
@@ -246,6 +247,13 @@ export default function POSPage() {
 
   const overStockItems = cart.filter((i) => i.quantity > (stockById.get(i.id) ?? 0))
 
+  const loyaltySettings = settings.loyalty ?? { enabled: true, spendPerPoint: 100, rewardPoints: 100, rewards: [
+    { id: "reward-5", label: "Réduction 5 %", type: "percentage" as const, value: 5 },
+    { id: "reward-10", label: "Réduction 10 %", type: "percentage" as const, value: 10 },
+    { id: "reward-500", label: "Réduction 500 DA", type: "fixed" as const, value: 500 },
+  ] }
+  const selectedCustomer = customers.find((customer) => customer.id === selectedCustomerId)
+  const selectedReward = loyaltySettings.rewards.find((reward) => reward.id === selectedRewardId)
   const subtotal = cart.reduce((sum, i) => sum + i.price * i.quantity, 0)
   const manualDiscountAmount = subtotal * (discount / 100)
   const remainingAfterManual = Math.max(0, subtotal - manualDiscountAmount)
@@ -254,7 +262,13 @@ export default function POSPage() {
       ? remainingAfterManual * (appliedCoupon.discount / 100)
       : appliedCoupon.discount)
     : 0
-  const discountAmount = manualDiscountAmount + couponDiscountAmount
+  const remainingAfterCoupon = Math.max(0, remainingAfterManual - couponDiscountAmount)
+  const loyaltyDiscountAmount = loyaltySettings.enabled && selectedCustomer && selectedCustomer.points >= loyaltySettings.rewardPoints && selectedReward
+    ? Math.min(remainingAfterCoupon, selectedReward.type === "percentage"
+      ? remainingAfterCoupon * (Math.min(100, Math.max(0, selectedReward.value)) / 100)
+      : Math.max(0, selectedReward.value))
+    : 0
+  const discountAmount = manualDiscountAmount + couponDiscountAmount + loyaltyDiscountAmount
   const total = Math.max(0, subtotal - discountAmount)
   const effectiveDiscount = subtotal > 0 ? (discountAmount / subtotal) * 100 : 0
 
@@ -285,6 +299,14 @@ export default function POSPage() {
       }
     }
 
+    // Vérifier aussi le solde de points au dernier moment avant d'appliquer une récompense.
+    const latestCustomer = selectedCustomerId ? useData.getState().customers.find((customer) => customer.id === selectedCustomerId) : undefined
+    if (selectedRewardId && (!loyaltySettings.enabled || !selectedReward || !latestCustomer || latestCustomer.points < loyaltySettings.rewardPoints)) {
+      setSelectedRewardId("")
+      notify("blocked", "Le client ne possède plus assez de points pour cette récompense.")
+      return
+    }
+
     // Dernier contrôle avec le stock du moment (il a pu changer depuis l'ajout au panier).
     const stockNow = useData.getState().products
     const problem = cart.find((i) => i.quantity > (stockNow.find((p) => p.id === i.id)?.stock ?? 0))
@@ -307,6 +329,7 @@ export default function POSPage() {
       date: new Date().toISOString(),
       customerId: selectedCustomerId,
       couponId: appliedCoupon?.id,
+      loyaltyReward: selectedReward && loyaltyDiscountAmount > 0 ? { id: selectedReward.id, label: selectedReward.label, pointsSpent: loyaltySettings.rewardPoints, discountAmount: loyaltyDiscountAmount } : undefined,
     }
 
     addSale(sale)
@@ -316,20 +339,22 @@ export default function POSPage() {
     })
 
     if (selectedCustomerId) {
-      const customer = customers.find((c) => c.id === selectedCustomerId)
+      const customer = useData.getState().customers.find((c) => c.id === selectedCustomerId)
       if (customer) {
         const { updateCustomer } = useData.getState()
+        const pointsEarned = loyaltySettings.enabled ? Math.floor(total / Math.max(1, loyaltySettings.spendPerPoint)) : 0
+        const pointsSpent = selectedReward && loyaltyDiscountAmount > 0 ? loyaltySettings.rewardPoints : 0
         updateCustomer({
           ...customer,
           orders: customer.orders + 1,
           spent: customer.spent + total,
-          points: customer.points + Math.floor(total / 100),
+          points: Math.max(0, Number(customer.points) || 0) - pointsSpent + pointsEarned,
           lastPurchase: new Date().toISOString().split("T")[0],
         })
       }
     }
 
-    const soldCustomer = selectedCustomerId ? customers.find((c) => c.id === selectedCustomerId) : undefined
+    const soldCustomer = selectedCustomerId ? useData.getState().customers.find((c) => c.id === selectedCustomerId) : undefined
     setTicketUrl("")
     setTicketError("")
     setLastSale({
@@ -340,7 +365,7 @@ export default function POSPage() {
       discount: effectiveDiscount,
       paymentMethod,
       customerName: soldCustomer?.name,
-      pointsEarned: soldCustomer ? Math.floor(total / 100) : 0,
+      pointsEarned: soldCustomer && loyaltySettings.enabled ? Math.floor(total / Math.max(1, loyaltySettings.spendPerPoint)) : 0,
     })
     setShowReceipt(true)
     updateCart([])
@@ -349,6 +374,7 @@ export default function POSPage() {
     setAppliedCoupon(null)
     setCouponMessage("")
     setSelectedCustomerId(undefined)
+    setSelectedRewardId("")
   }
 
   const closeReceipt = () => {
@@ -617,7 +643,7 @@ export default function POSPage() {
                 <span className="text-sm text-muted-foreground shrink-0">Client</span>
                 <select
                   value={selectedCustomerId || ""}
-                  onChange={(e) => setSelectedCustomerId(e.target.value ? +e.target.value : undefined)}
+                  onChange={(e) => { setSelectedCustomerId(e.target.value ? +e.target.value : undefined); setSelectedRewardId("") }}
                   className="flex-1 h-7 px-2 text-sm rounded-md border bg-background/50 focus:outline-none focus:ring-1 focus:ring-primary"
                 >
                   <option value="">Aucun</option>
@@ -627,6 +653,27 @@ export default function POSPage() {
                     </option>
                   ))}
                 </select>
+              </div>
+            )}
+
+            {loyaltySettings.enabled && selectedCustomer && (
+              <div className="space-y-1.5 rounded-lg border p-3">
+                <div className="flex items-center justify-between gap-2 text-sm">
+                  <span className="font-medium">Fidélité · {Number(selectedCustomer.points) || 0} points</span>
+                  <span className="text-xs text-muted-foreground">{loyaltySettings.rewardPoints} points par récompense</span>
+                </div>
+                <select value={selectedRewardId} onChange={(e) => setSelectedRewardId(e.target.value)}
+                  disabled={selectedCustomer.points < loyaltySettings.rewardPoints}
+                  className="w-full h-9 px-3 text-sm rounded-md border bg-background disabled:opacity-50">
+                  <option value="">Ne pas utiliser de points</option>
+                  {loyaltySettings.rewards.filter((reward) => reward.label.trim() && reward.value > 0).map((reward) => (
+                    <option key={reward.id} value={reward.id}>
+                      {reward.label} · {reward.type === "percentage" ? Math.min(100, reward.value) + "%" : fmtDZD(reward.value)}
+                    </option>
+                  ))}
+                </select>
+                {selectedRewardId && loyaltyDiscountAmount > 0 && <p className="text-xs text-green-600">Réduction fidélité : {fmtDZD(loyaltyDiscountAmount)} · {loyaltySettings.rewardPoints} points seront utilisés.</p>}
+                {selectedCustomer.points < loyaltySettings.rewardPoints && <p className="text-xs text-muted-foreground">Il manque {loyaltySettings.rewardPoints - (Number(selectedCustomer.points) || 0)} points pour une récompense.</p>}
               </div>
             )}
 
