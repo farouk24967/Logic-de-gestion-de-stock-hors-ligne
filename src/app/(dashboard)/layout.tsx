@@ -116,6 +116,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   }
 
   const initials = user.username.slice(0, 2).toUpperCase()
+  const customStoreName = settings.storeName?.trim()
+  const brandName = customStoreName && customStoreName !== "Mon Magasin" ? customStoreName : "Inventra"
+  const brandLogo = settings.logo?.trim()
   const unread = notifications.filter((n) => !n.read).length
   const lowStock = products.filter((p) => p.stock > 0 && p.stock <= p.min_stock)
   const outOfStock = products.filter((p) => p.stock <= 0)
@@ -210,11 +213,15 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   return (
     <div className="flex h-screen w-full bg-muted/20">
       <aside className="w-64 flex-col hidden md:flex border-r overflow-hidden"><SeasonalSidebarSkin username={user.username}>
-        <div className="p-6 flex items-center gap-3">
-          <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center">
-            <Package className="h-5 w-5 text-primary-foreground" />
+        <div className="p-6 flex items-center gap-3 min-w-0">
+          <div className="h-9 w-9 shrink-0 rounded-lg bg-primary/10 flex items-center justify-center overflow-hidden">
+            {brandLogo ? (
+              <img src={brandLogo} alt={brandName} className="h-full w-full object-contain" />
+            ) : (
+              <Package className="h-5 w-5 text-primary" />
+            )}
           </div>
-          <span className="font-bold text-xl tracking-tight">Inventra</span>
+          <span className="min-w-0 truncate font-bold text-xl tracking-tight" title={brandName}>{brandName}</span>
         </div>
         {renderNav()}
       </SeasonalSidebarSkin></aside>
@@ -228,11 +235,15 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 <span className="sr-only">Toggle Menu</span>
               </SheetTrigger>
               <SheetContent side="left" className="p-0 w-72 flex flex-col overflow-hidden"><SeasonalSidebarSkin username={user.username}>
-                <div className="p-6 flex items-center gap-3 border-b">
-                  <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center">
-                    <Package className="h-5 w-5 text-primary-foreground" />
+                <div className="p-6 flex items-center gap-3 border-b min-w-0">
+                  <div className="h-9 w-9 shrink-0 rounded-lg bg-primary/10 flex items-center justify-center overflow-hidden">
+                    {brandLogo ? (
+                      <img src={brandLogo} alt={brandName} className="h-full w-full object-contain" />
+                    ) : (
+                      <Package className="h-5 w-5 text-primary" />
+                    )}
                   </div>
-                  <span className="font-bold text-xl tracking-tight">Inventra</span>
+                  <span className="min-w-0 truncate font-bold text-xl tracking-tight" title={brandName}>{brandName}</span>
                 </div>
                 {renderNav()}
               </SeasonalSidebarSkin></SheetContent>
