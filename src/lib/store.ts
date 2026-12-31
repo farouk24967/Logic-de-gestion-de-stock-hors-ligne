@@ -892,7 +892,12 @@ export const useData = create<DataState>((set) => ({
         )
       }
     })
-    set((s_) => ({ sales: [...s_.sales, s] }))
+    set((s_) => ({
+      sales: [...s_.sales, s],
+      coupons: s.couponId
+        ? s_.coupons.map((coupon) => coupon.id === s.couponId ? { ...coupon, usedCount: (Number(coupon.usedCount) || 0) + 1 } : coupon)
+        : s_.coupons,
+    }))
   },
 
   addExpense: (e: Expense) => {
