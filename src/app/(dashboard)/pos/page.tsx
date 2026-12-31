@@ -272,6 +272,19 @@ export default function POSPage() {
   const completeSale = () => {
     if (cart.length === 0) return
 
+    // Le coupon est revalidé au paiement : le panier ou sa limite d'utilisation
+    // peuvent avoir changé depuis son application.
+    if (appliedCoupon) {
+      const latestCoupon = useData.getState().coupons.find((item) => item.id === appliedCoupon.id)
+      if (!latestCoupon || !latestCoupon.active ||
+          (latestCoupon.usageLimit > 0 && latestCoupon.usedCount >= latestCoupon.usageLimit) ||
+          subtotal < latestCoupon.minAmount) {
+        setAppliedCoupon(null)
+        setCouponMessage("Le coupon n'est plus valide pour ce panier. Vérifiez le code et les conditions.")
+        return
+      }
+    }
+
     // Dernier contrôle avec le stock du moment (il a pu changer depuis l'ajout au panier).
     const stockNow = useData.getState().products
     const problem = cart.find((i) => i.quantity > (stockNow.find((p) => p.id === i.id)?.stock ?? 0))
