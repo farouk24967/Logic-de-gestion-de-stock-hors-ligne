@@ -136,7 +136,6 @@ export function validateRemoteUiConfig(value: unknown): RemoteUiConfig | null {
 }
 
 const CACHE_KEY = "inventra:remote-ui:cache:v1"
-const CACHE_MAX_AGE = 30 * 24 * 60 * 60 * 1000
 
 /** Cache local d'abord, puis mise à jour distante facultative (JSON uniquement). */
 export async function loadRemoteUiConfig(): Promise<RemoteUiConfig> {
@@ -147,7 +146,7 @@ export async function loadRemoteUiConfig(): Promise<RemoteUiConfig> {
     if (cached) {
       const parsed = JSON.parse(cached) as { savedAt?: number; config?: unknown }
       const config = validateRemoteUiConfig(parsed.config)
-      if (config && typeof parsed.savedAt === "number" && Date.now() - parsed.savedAt < CACHE_MAX_AGE) best = config
+      if (config) best = config
     }
   } catch {}
 
