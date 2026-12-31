@@ -7,7 +7,7 @@ export type SeasonalEventId =
   | "arafah" | "eid-adha" | "hijri-new-year" | "ashura"
   | "mawlid" | "isra-miraj" | "mid-shaban" | "new-year"
 
-export type SeasonalTheme = "emerald" | "midnight" | "sand" | "blue" | "neutral"
+export type SeasonalTheme = "emerald" | "midnight" | "sand" | "blue" | "rose" | "teal" | "violet" | "gold" | "terracotta" | "sky" | "burgundy" | "neutral"
 export type SeasonalSlot = "top" | "content"
 export type SeasonalIcon = "moon" | "star" | "sparkles" | "sunrise" | "calendar" | "gift"
 
@@ -44,15 +44,15 @@ export const DEFAULT_REMOTE_UI_CONFIG: RemoteUiConfig = {
   campaigns: {
     ramadan: { enabled: true, components: [banner("ramadan", "Ramadan Moubarak", "Inventra vous souhaite un mois de sérénité, de partage et de réussite.", "emerald", "RAMADAN", "moon")] },
     "ramadan-last-ten": { enabled: true, components: [banner("ramadan-last-ten", "Les dix dernières nuits du Ramadan", "Un temps de recueillement et de générosité. Bonne fin de Ramadan.", "midnight", "RAMADAN", "star")] },
-    "eid-fitr": { enabled: true, components: [banner("eid-fitr", "Aïd el-Fitr Moubarak", "Que cette fête soit remplie de paix, de joie et de partage.", "sand", "AÏD EL-FITR", "sparkles")] },
-    "dhul-hijjah": { enabled: true, components: [banner("dhul-hijjah", "Les dix premiers jours de Dhul Hijjah", "Une période importante de spiritualité, de bonnes actions et de solidarité.", "emerald", "DHUL HIJJAH", "star")] },
-    arafah: { enabled: true, components: [banner("arafah", "Jour de Arafat", "Une journée de prière, de pardon et de solidarité.", "midnight", "9 DHUL HIJJAH", "moon")] },
-    "eid-adha": { enabled: true, components: [banner("eid-adha", "Aïd el-Adha Moubarak", "Que cette fête soit placée sous le signe du partage et de la générosité.", "emerald", "AÏD EL-ADHA", "sparkles")] },
-    "hijri-new-year": { enabled: true, components: [banner("hijri-new-year", "Bonne année hégirienne", "Que cette nouvelle année apporte paix, sagesse et réussite.", "sand", "NOUVEL AN HÉGIRIEN", "moon")] },
-    ashura: { enabled: true, components: [banner("ashura", "Achoura", "Une journée de spiritualité et de réflexion.", "midnight", "10 MOHARRAM", "star")] },
-    mawlid: { enabled: true, components: [banner("mawlid", "Mawlid Nabawi", "À l'occasion de cette journée, place à la paix, au respect et à la bienveillance.", "emerald", "MAWLID", "sparkles")] },
+    "eid-fitr": { enabled: true, components: [banner("eid-fitr", "Aïd el-Fitr Moubarak", "Que cette fête soit remplie de paix, de joie et de partage.", "gold", "AÏD EL-FITR", "sparkles")] },
+    "dhul-hijjah": { enabled: true, components: [banner("dhul-hijjah", "Les dix premiers jours de Dhul Hijjah", "Une période importante de spiritualité, de bonnes actions et de solidarité.", "teal", "DHUL HIJJAH", "star")] },
+    arafah: { enabled: true, components: [banner("arafah", "Jour de Arafat", "Une journée de prière, de pardon et de solidarité.", "sky", "9 DHUL HIJJAH", "moon")] },
+    "eid-adha": { enabled: true, components: [banner("eid-adha", "Aïd el-Adha Moubarak", "Que cette fête soit placée sous le signe du partage et de la générosité.", "terracotta", "AÏD EL-ADHA", "sparkles")] },
+    "hijri-new-year": { enabled: true, components: [banner("hijri-new-year", "Bonne année hégirienne", "Que cette nouvelle année apporte paix, sagesse et réussite.", "rose", "NOUVEL AN HÉGIRIEN", "moon")] },
+    ashura: { enabled: true, components: [banner("ashura", "Achoura", "Une journée de spiritualité et de réflexion.", "burgundy", "10 MOHARRAM", "star")] },
+    mawlid: { enabled: true, components: [banner("mawlid", "Mawlid Nabawi", "À l'occasion de cette journée, place à la paix, au respect et à la bienveillance.", "violet", "MAWLID", "sparkles")] },
     "isra-miraj": { enabled: true, components: [banner("isra-miraj", "Isra et Mi'raj", "Une occasion de recueillement et de spiritualité.", "midnight", "27 RAJAB", "moon")] },
-    "mid-shaban": { enabled: true, components: [banner("mid-shaban", "Nuit du milieu de Chaabane", "Un moment de recueillement et de préparation spirituelle.", "blue", "15 CHAABANE", "star")] },
+    "mid-shaban": { enabled: true, components: [banner("mid-shaban", "Nuit du milieu de Chaabane", "Un moment de recueillement et de préparation spirituelle.", "teal", "15 CHAABANE", "star")] },
     "new-year": { enabled: true, components: [banner("new-year", "Bonne année !", "Toute l'équipe Inventra vous souhaite une année pleine de réussite.", "blue", "1er JANVIER", "sparkles")] },
   },
 }
