@@ -24,6 +24,7 @@ import { DEFAULT_PREFS, applyPrefs, type UserPrefs } from "@/lib/prefs"
 import { usePrefs } from "@/lib/menu-prefs"
 import { ErrorBoundary } from "@/components/error-boundary"
 import { repairStoredData } from "@/lib/repair"
+import { SeasonalUi } from "@/components/seasonal-ui"
 
 // Pages interdites selon le rôle (la restriction porte sur l'interface ; les données du compte sont partagées par l'équipe)
 const BLOCKED: Record<string, string[]> = {
@@ -289,6 +290,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           </div>
         </header>
         <BackupReminder />
+        <SeasonalUi slot="top" />
         {hasModule(settings, "pharma") && <PharmaAlertsBanner />}
         <div className="flex-1 overflow-auto p-3 sm:p-6 min-w-0"><ErrorBoundary key={pathname}>{children}</ErrorBoundary></div>
       </main>
