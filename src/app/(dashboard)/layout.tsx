@@ -24,7 +24,7 @@ import { DEFAULT_PREFS, applyPrefs, type UserPrefs } from "@/lib/prefs"
 import { usePrefs } from "@/lib/menu-prefs"
 import { ErrorBoundary } from "@/components/error-boundary"
 import { repairStoredData } from "@/lib/repair"
-import { SeasonalUi } from "@/components/seasonal-ui"
+import { SeasonalSidebarSkin, SeasonalUi } from "@/components/seasonal-ui"
 
 // Pages interdites selon le rôle (la restriction porte sur l'interface ; les données du compte sont partagées par l'équipe)
 const BLOCKED: Record<string, string[]> = {
@@ -209,7 +209,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   return (
     <div className="flex h-screen w-full bg-muted/20">
-      <aside className="w-64 flex-col hidden md:flex border-r bg-background/80 backdrop-blur-xl">
+      <aside className="w-64 flex-col hidden md:flex border-r overflow-hidden"><SeasonalSidebarSkin username={user.username}>
         <div className="p-6 flex items-center gap-3">
           <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center">
             <Package className="h-5 w-5 text-primary-foreground" />
@@ -217,7 +217,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <span className="font-bold text-xl tracking-tight">Inventra</span>
         </div>
         {renderNav()}
-      </aside>
+      </SeasonalSidebarSkin></aside>
 
       <main className="flex-1 flex flex-col overflow-hidden">
         <header className="min-h-16 flex flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-6 border-b bg-background/50 backdrop-blur-sm">
@@ -227,7 +227,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 <Menu className="h-5 w-5" />
                 <span className="sr-only">Toggle Menu</span>
               </SheetTrigger>
-              <SheetContent side="left" className="p-0 w-72 flex flex-col">
+              <SheetContent side="left" className="p-0 w-72 flex flex-col overflow-hidden"><SeasonalSidebarSkin username={user.username}>
                 <div className="p-6 flex items-center gap-3 border-b">
                   <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center">
                     <Package className="h-5 w-5 text-primary-foreground" />
@@ -235,7 +235,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                   <span className="font-bold text-xl tracking-tight">Inventra</span>
                 </div>
                 {renderNav()}
-              </SheetContent>
+              </SeasonalSidebarSkin></SheetContent>
             </Sheet>
             <h1 className="text-xs sm:text-sm font-medium text-muted-foreground hidden md:block">
               {new Date().toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" })}
