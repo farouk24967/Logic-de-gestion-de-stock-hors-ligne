@@ -112,7 +112,7 @@ export function validateRemoteUiConfig(value: unknown): RemoteUiConfig | null {
   if (v.schemaVersion !== 1 || typeof v.campaigns !== "object" || !v.campaigns || Array.isArray(v.campaigns)) return null
   const configVersion = shortText(v.configVersion, 32)
   if (!configVersion) return null
-  const campaigns: RemoteUiConfig["campaigns"] = {}
+  const campaigns: RemoteUiConfig["campaigns"] = { ...DEFAULT_REMOTE_UI_CONFIG.campaigns }
   const rawCampaigns = v.campaigns as Record<string, unknown>
   for (const eventId of EVENT_IDS) {
     const raw = rawCampaigns[eventId]
@@ -169,7 +169,7 @@ export async function loadRemoteUiConfig(): Promise<RemoteUiConfig> {
       const text = await response.text()
       if (text.length > 128_000) return best
       const remote = validateRemoteUiConfig(JSON.parse(text))
-      if (!remote || !remote.enabled) return best
+      if (!remote) return best
       localStorage.setItem(CACHE_KEY, JSON.stringify({ savedAt: Date.now(), config: remote }))
       return remote
     } finally {
