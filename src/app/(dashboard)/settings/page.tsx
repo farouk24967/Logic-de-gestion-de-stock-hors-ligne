@@ -14,7 +14,6 @@ import { useAuth, useData, StoreSettings, FEATURES, featureOn } from "@/lib/stor
 import { loadModule, saveModule } from "@/lib/modules-data"
 import { usePrefs } from "@/lib/menu-prefs"
 import { SEASONAL_PREVIEW_KEY } from "@/components/seasonal-ui"
-import type { SeasonalEventId } from "@/lib/remote-ui"
 import { MENU_ITEMS, WIDGETS, type UserPrefs } from "@/lib/prefs"
 import { Package, User, Camera, Globe, Mail, ExternalLink, MessageCircle, Share2, Trash2, Save, Download, Upload, UtensilsCrossed, ShoppingBag, Truck, Factory, Check, Pill, LayoutGrid, Palette } from "lucide-react"
 
