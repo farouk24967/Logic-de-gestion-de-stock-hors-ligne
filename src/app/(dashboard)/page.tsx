@@ -5,9 +5,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { useData } from "@/lib/store"
 import { usePrefs } from "@/lib/menu-prefs"
 import {
-  ArrowDownRight, ArrowUpRight, AlertTriangle, BarChart3, BookOpen,
-  CalendarDays, CheckCircle2, ClipboardCheck, Clock3, Package,
-  Palette, ShoppingBag, ShoppingCart, Sparkles, Users, Truck,
+  ArrowUpRight, AlertTriangle, BarChart3, BookOpen,
+  CalendarDays, ClipboardCheck, Clock3, Package,
+  Palette, ShoppingBag, ShoppingCart, Users, Truck,
   Wallet, TrendingUp,
 } from "lucide-react"
 import { useMemo } from "react"
