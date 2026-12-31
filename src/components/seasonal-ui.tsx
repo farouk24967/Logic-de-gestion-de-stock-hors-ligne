@@ -33,14 +33,19 @@ const SAFE_FALLBACK = DEFAULT_REMOTE_UI_CONFIG
 export const SEASONAL_PREVIEW_KEY = "inventra:seasonal-preview:v1"
 function useSeasonalSelection(config: RemoteUiConfig) {
   const [override, setOverride] = useState<string>("auto")
+  const [localOffset, setLocalOffset] = useState(0)
   useEffect(() => {
-    const read = () => setOverride(localStorage.getItem(SEASONAL_PREVIEW_KEY) ?? "auto")
+    const read = () => {
+      setOverride(localStorage.getItem(SEASONAL_PREVIEW_KEY) ?? "auto")
+      const rawOffset = Number(localStorage.getItem("inventra:hijri-date-offset:v1") ?? "0")
+      setLocalOffset(Number.isFinite(rawOffset) ? Math.max(-2, Math.min(2, Math.trunc(rawOffset))) : 0)
+    }
     read()
     window.addEventListener("storage", read)
     window.addEventListener("inventra-seasonal-preview", read)
     return () => { window.removeEventListener("storage", read); window.removeEventListener("inventra-seasonal-preview", read) }
   }, [])
-  const automatic = getActiveSeasonalEvent(new Date(), config.hijriDateOffsetDays)
+  const automatic = getActiveSeasonalEvent(new Date(), config.hijriDateOffsetDays + localOffset)
   return override === "auto" ? automatic : override === "off" ? null : override as keyof typeof sidebarThemes
 }
 
