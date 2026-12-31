@@ -88,15 +88,18 @@ export async function localdbGet(userId: string): Promise<any | null> {
 }
 /** Sauvegarder les données d'un utilisateur dans IndexedDB */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export async function localdbSave(userId: string, data: any): Promise<void> {
-  // Toujours écrire dans localStorage aussi (compatibilité Electron)
+export async function localdbSave(userId: string, data: any): Promise<string | null> {
+  // Sérialiser une seule fois : le même instantané sert au stockage compatible
+  // localStorage et à la sauvegarde de secours (évite deux JSON.stringify coûteux).
+  let serialized: string | null = null
   try {
-    localStorage.setItem(`app_data_${userId}`, JSON.stringify(data))
+    serialized = JSON.stringify(data)
+    localStorage.setItem(`app_data_${userId}`, serialized)
   } catch {}
 
   try {
     const db = await openDB()
-    return new Promise((resolve, reject) => {
+    await new Promise<void>((resolve, reject) => {
       const tx = db.transaction(STORE_DATA, "readwrite")
       const req = tx.objectStore(STORE_DATA).put({
         user_id: userId,
@@ -107,8 +110,9 @@ export async function localdbSave(userId: string, data: any): Promise<void> {
       req.onerror = () => reject(req.error)
     })
   } catch {
-    // localStorage déjà écrit ci-dessus, on ignore l'erreur IndexedDB
+    // localStorage reste disponible en secours si IndexedDB échoue.
   }
+  return serialized
 }
 
 /** Supprimer les données d'un utilisateur */
