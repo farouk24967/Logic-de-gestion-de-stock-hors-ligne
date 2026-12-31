@@ -659,6 +659,29 @@ function hydrateUserData(rawData: Partial<UserData> | null): UserData {
       target[key] = freshCopy(defaults[key])
     }
   }
+
+  // Les anciennes sauvegardes peuvent ne pas contenir les champs ajoutés
+  // plus tard au profil client. On complète chaque fiche sans supprimer
+  // les propriétés historiques ou les champs personnalisés.
+  if (!Array.isArray(data.customers)) data.customers = []
+  data.customers = data.customers.filter((customer) => customer && typeof customer === "object").map((customer) => ({
+    ...customer,
+    id: Number.isFinite(Number(customer.id)) ? Number(customer.id) : 0,
+    name: typeof customer.name === "string" ? customer.name : "",
+    email: typeof customer.email === "string" ? customer.email : "",
+    phone: typeof customer.phone === "string" ? customer.phone : "",
+    address: typeof customer.address === "string" ? customer.address : "",
+    notes: typeof customer.notes === "string" ? customer.notes : "",
+    points: Number.isFinite(Number(customer.points)) ? Number(customer.points) : 0,
+    orders: Number.isFinite(Number(customer.orders)) ? Number(customer.orders) : 0,
+    lastPurchase: typeof customer.lastPurchase === "string" ? customer.lastPurchase : "",
+    spent: Number.isFinite(Number(customer.spent)) ? Number(customer.spent) : 0,
+    cardNo: typeof customer.cardNo === "string" ? customer.cardNo : undefined,
+    birthday: typeof customer.birthday === "string" ? customer.birthday : "",
+    since: typeof customer.since === "string" ? customer.since : "",
+    balance: Number.isFinite(Number(customer.balance)) ? Number(customer.balance) : 0,
+    ledger: Array.isArray(customer.ledger) ? customer.ledger : [],
+  }))
   return data
 }
 
