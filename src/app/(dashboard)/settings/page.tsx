@@ -100,9 +100,21 @@ export default function SettingsPage() {
         </Button>
       </div>
 
-      <div className="grid gap-6">
+      <nav aria-label="Sections des paramètres" className="sticky top-0 z-20 -mx-1 flex gap-2 overflow-x-auto bg-background/95 px-1 py-2">
+        {[
+          ["#settings-profile", "Profil"],
+          ["#settings-store", "Magasin"],
+          ["#settings-holidays", "Fêtes"],
+          ["#settings-menus", "Menus"],
+          ["#settings-features", "Fonctions"],
+          ["#settings-business", "Activité"],
+          ["#settings-backup", "Sauvegarde"],
+        ].map(([href, label]) => <a key={href} href={href} className="shrink-0 rounded-full border bg-card px-3 py-2 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary">{label}</a>)}
+      </nav>
+
+      <div className="grid gap-4">
         {/* Profile Section */}
-        <Card className="bg-card/50">
+        <Card id="settings-profile" className="scroll-mt-20 bg-card/70">
           <CardHeader>
             <CardTitle className="flex items-center gap-2"><User className="h-5 w-5 text-primary" />Profil Utilisateur</CardTitle>
           </CardHeader>
@@ -131,7 +143,7 @@ export default function SettingsPage() {
         </Card>
 
         {/* Store Info */}
-        <Card className="bg-card/50">
+        <Card id="settings-store" className="scroll-mt-20 bg-card/70">
           <CardHeader>
             <CardTitle className="flex items-center gap-2"><Package className="h-5 w-5 text-primary" />Informations du Magasin</CardTitle>
           </CardHeader>
@@ -198,13 +210,12 @@ export default function SettingsPage() {
           </CardContent>
         </Card>
 
-        {user?.isAdmin && (
-          <Card className="bg-card/50">
+        <Card id="settings-holidays" className="scroll-mt-20 bg-card/70">
             <CardHeader>
               <CardTitle className="flex items-center gap-2"><Palette className="h-5 w-5 text-primary" />Thèmes des fêtes et occasions</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
-              <p className="text-sm text-muted-foreground">Le mode automatique suit le calendrier. Choisissez une occasion pour prévisualiser immédiatement son habillage dans les menus mobile et ordinateur. Ce réglage est local à cet appareil et n'affecte pas les autres comptes.</p>
+              <p className="text-sm text-muted-foreground">Le mode automatique suit les dates. Choisissez une fête pour prévisualiser immédiatement sa bannière et son habillage dans les menus. Ce réglage est enregistré sur cet appareil.</p>
               <label className="block space-y-2">
                 <span className="text-sm font-medium">Occasion à afficher</span>
                 <select value={seasonalPreview} onChange={(e) => updateSeasonalPreview(e.target.value)} className="h-10 w-full rounded-md border bg-background px-3 text-sm">
@@ -222,6 +233,13 @@ export default function SettingsPage() {
                   <option value="isra-miraj">Isra et Mi'raj</option>
                   <option value="mid-shaban">Mi-Chaabane</option>
                   <option value="new-year">Nouvel an grégorien</option>
+                  <option value="yennayer">Yennayer — 12 janvier</option>
+                  <option value="labour-day">Fête du Travail — 1er mai</option>
+                  <option value="victory-day">Journée de la Victoire — 19 mars</option>
+                  <option value="remembrance-day">Journée nationale de la Mémoire — 8 mai</option>
+                  <option value="independence-day">Fête de l'Indépendance — 5 juillet</option>
+                  <option value="national-mujahid-day">Journée du Moudjahid — 20 août</option>
+                  <option value="revolution-day">Anniversaire de la Révolution — 1er novembre</option>
                 </select>
               </label>
               <p className="text-xs text-muted-foreground">La sélection manuelle sert à tester le design. Revenez sur « Automatique » pour réactiver le calendrier.</p>
@@ -234,10 +252,9 @@ export default function SettingsPage() {
               <p className="text-xs text-muted-foreground">Ajustez la date calculée pour l'aligner avec l'annonce locale en Algérie. Ce réglage reste enregistré sur cet appareil.</p>
             </CardContent>
           </Card>
-        )}
 
         {/* Menus et tableau de bord : ce que vous voulez voir */}
-        <Card className="bg-card/50">
+        <Card id="settings-menus" className="scroll-mt-20 bg-card/70">
           <CardHeader>
             <CardTitle className="flex items-center gap-2"><LayoutGrid className="h-5 w-5 text-primary" />Menus et tableau de bord</CardTitle>
           </CardHeader>
@@ -279,7 +296,7 @@ export default function SettingsPage() {
         </Card>
 
         {/* Business Type */}
-        <Card className="bg-card/50">
+        <Card id="settings-features" className="scroll-mt-20 bg-card/70">
           <CardHeader>
             <CardTitle className="flex items-center gap-2"><Check className="h-5 w-5 text-primary" />Options du logiciel</CardTitle>
           </CardHeader>
@@ -342,7 +359,7 @@ export default function SettingsPage() {
           </CardContent>
         </Card>
 
-        <Card className="bg-card/50">
+        <Card id="settings-business" className="scroll-mt-20 bg-card/70">
           <CardHeader>
             <CardTitle className="flex items-center gap-2"><Package className="h-5 w-5 text-primary" />Mon commerce</CardTitle>
           </CardHeader>
@@ -440,7 +457,7 @@ export default function SettingsPage() {
         </Card>
 
         {/* Backup */}
-        <Card className="bg-card/50">
+        <Card id="settings-backup" className="scroll-mt-20 bg-card/70">
           <CardHeader>
             <CardTitle className="flex items-center gap-2"><Download className="h-5 w-5 text-primary" />Sauvegarde & Restauration</CardTitle>
           </CardHeader>

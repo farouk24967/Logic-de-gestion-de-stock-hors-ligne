@@ -59,20 +59,23 @@ function ComponentView({ component, onDismiss }: { component: RemoteUiComponent;
   if (component.type === "banner") {
     return (
       <section className={`seasonal-banner seasonal-banner-${component.id} group relative isolate overflow-hidden rounded-2xl border shadow-lg shadow-black/5 ${theme}`} aria-label={component.eyebrow ?? component.title}>
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-[0.13] [background-image:radial-gradient(circle_at_1px_1px,currentColor_1px,transparent_0)] [background-size:18px_18px]" />
+        {component.imageUrl && <img src={component.imageUrl} alt="" aria-hidden="true" loading="lazy" className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-35" />}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/55 via-black/30 to-black/10" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-[0.10] [background-image:radial-gradient(circle_at_1px_1px,currentColor_1px,transparent_0)] [background-size:18px_18px]" />
         <div aria-hidden="true" className={`pointer-events-none absolute -right-14 -top-24 h-64 w-64 rounded-full border ${accentClasses[component.theme]} opacity-25`} />
         <div aria-hidden="true" className={`pointer-events-none absolute -right-2 -top-16 h-44 w-44 rounded-full border ${accentClasses[component.theme]} opacity-20`} />
         <div aria-hidden="true" className={`pointer-events-none absolute right-10 top-8 hidden h-20 w-20 rotate-45 rounded-2xl border ${accentClasses[component.theme]} opacity-20 sm:block`} />
         <div className="relative flex min-h-[142px] items-center gap-3 px-4 py-5 sm:min-h-[166px] sm:gap-5 sm:px-7 sm:py-6">
-          <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-current/20 bg-white/10 shadow-inner backdrop-blur-sm sm:h-14 sm:w-14 ${accentClasses[component.theme]}`}>
+          <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-current/20 bg-white/10 shadow-inner  sm:h-14 sm:w-14 ${accentClasses[component.theme]}`}>
             <SeasonalIconView name={component.icon} className="h-6 w-6 sm:h-7 sm:w-7" />
           </div>
           <div className="min-w-0 flex-1">
             {component.eyebrow && <p className={`text-[9px] font-bold uppercase tracking-[0.24em] opacity-80 sm:text-[10px] ${accentClasses[component.theme]}`}>{component.eyebrow}</p>}
             <h2 className="mt-1 max-w-3xl text-lg font-bold leading-tight tracking-tight sm:text-2xl">{component.title}</h2>
-            <p className="mt-1.5 max-w-2xl text-xs leading-relaxed opacity-85 sm:text-sm">{component.subtitle}</p>
+            <p className="mt-1.5 max-w-2xl text-xs leading-relaxed opacity-90 sm:text-sm">{component.subtitle}</p>
+            {component.imageCredit && <p className="mt-2 text-[9px] opacity-65">{component.imageSourceUrl ? <a href={component.imageSourceUrl} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:opacity-100">{component.imageCredit}</a> : component.imageCredit}</p>}
             {component.ctaLabel && component.ctaHref && (
-              <Link href={component.ctaHref} className="mt-3 inline-flex items-center rounded-lg border border-current/20 bg-white/10 px-3.5 py-2 text-xs font-semibold backdrop-blur-sm transition hover:-translate-y-0.5 hover:bg-white/20">
+              <Link href={component.ctaHref} className="mt-3 inline-flex items-center rounded-lg border border-current/20 bg-white/10 px-3.5 py-2 text-xs font-semibold  transition hover:-translate-y-0.5 hover:bg-white/20">
                 {component.ctaLabel}
               </Link>
             )}
@@ -158,6 +161,13 @@ const sidebarThemes = {
   "isra-miraj": { label: "Isra et Mi'raj", motif: "moon", className: "seasonal-isra", glow: "from-indigo-200/20 via-sky-200/5 to-transparent" },
   "mid-shaban": { label: "Nuit de Chaabane", motif: "star", className: "seasonal-shaban", glow: "from-cyan-200/20 via-teal-200/5 to-transparent" },
   "new-year": { label: "Bonne année", motif: "sparkles", className: "seasonal-new-year", glow: "from-blue-200/20 via-cyan-200/5 to-transparent" },
+  yennayer: { label: "Yennayer", motif: "sparkles", className: "seasonal-yennayer", glow: "from-emerald-200/25 via-amber-200/5 to-transparent" },
+  "labour-day": { label: "Fête du Travail", motif: "star", className: "seasonal-labour", glow: "from-sky-200/20 via-blue-200/5 to-transparent" },
+  "victory-day": { label: "Journée de la Victoire", motif: "calendar", className: "seasonal-victory", glow: "from-amber-200/20 via-stone-200/5 to-transparent" },
+  "remembrance-day": { label: "Journée de la Mémoire", motif: "calendar", className: "seasonal-remembrance", glow: "from-rose-200/20 via-stone-200/5 to-transparent" },
+  "independence-day": { label: "Fête de l'Indépendance", motif: "star", className: "seasonal-independence", glow: "from-emerald-200/25 via-red-200/5 to-transparent" },
+  "national-mujahid-day": { label: "Journée du Moudjahid", motif: "calendar", className: "seasonal-mujahid", glow: "from-orange-200/20 via-amber-200/5 to-transparent" },
+  "revolution-day": { label: "Anniversaire de la Révolution", motif: "star", className: "seasonal-revolution", glow: "from-red-200/20 via-emerald-200/5 to-transparent" },
 } as const
 
 /** Habillage plein hauteur du menu : la navigation et ses permissions restent inchangées. */
@@ -181,7 +191,7 @@ export function SeasonalSidebarSkin({ children, username }: { children: React.Re
       <div aria-hidden="true" className={`pointer-events-none absolute inset-x-0 top-0 h-64 bg-gradient-to-b ${theme?.glow ?? "from-primary/10 to-transparent"}`} />
       <div aria-hidden="true" className="seasonal-sidebar-pattern pointer-events-none absolute inset-0 opacity-40" />
       {theme && (
-        <div className="relative mx-4 mt-3 mb-1 overflow-hidden rounded-2xl border border-current/15 bg-white/[0.07] px-4 py-3 shadow-lg backdrop-blur-sm">
+        <div className="relative mx-4 mt-3 mb-1 overflow-hidden rounded-2xl border border-current/15 bg-white/[0.07] px-4 py-3 shadow-lg ">
           <div aria-hidden="true" className="pointer-events-none absolute -right-5 -top-7 h-24 w-24 rounded-full border border-current/20" />
           <div aria-hidden="true" className="pointer-events-none absolute -right-1 top-0 h-16 w-16 rotate-45 rounded-xl border border-current/10" />
           <div className="relative flex items-center gap-3">
@@ -217,6 +227,8 @@ export function SeasonalSidebarSkin({ children, username }: { children: React.Re
           background-size: 22px 22px, 54px 54px; opacity: .055;
         }
         .seasonal-sidebar nav a { color: var(--sidebar-ink) !important; }
+        .seasonal-sidebar nav summary { color: rgba(255,255,255,.72) !important; }
+        .seasonal-sidebar nav summary:hover { color: #fff !important; }
         .seasonal-sidebar nav a:hover { background: rgba(255,255,255,.12) !important; color: #fff !important; }
         .seasonal-sidebar nav a.bg-primary\\/10 { background: rgba(255,255,255,.2) !important; color: #fff !important; box-shadow: inset 3px 0 rgba(255,255,255,.8); }
         .seasonal-sidebar nav p { color: rgba(255,255,255,.58) !important; }
@@ -236,6 +248,13 @@ export function SeasonalSidebarSkin({ children, username }: { children: React.Re
         .seasonal-isra { background: radial-gradient(ellipse at 90% 0%,#34518f 0%,transparent 48%),linear-gradient(160deg,#111b3c,#202e61 58%,#111a38); }
         .seasonal-shaban { background: radial-gradient(ellipse at 90% 0%,#267c87 0%,transparent 48%),linear-gradient(160deg,#092f3a,#10515b 58%,#092e3b); }
         .seasonal-new-year { background: radial-gradient(ellipse at 90% 0%,#376a9a 0%,transparent 48%),linear-gradient(160deg,#12243e,#23466d 58%,#12233e); }
+        .seasonal-yennayer { background: radial-gradient(ellipse at 90% 0%,#287b59 0%,transparent 48%),linear-gradient(160deg,#123629,#285b43 58%,#1d332c); }
+        .seasonal-labour { background: radial-gradient(ellipse at 90% 0%,#3479a1 0%,transparent 48%),linear-gradient(160deg,#102b43,#205678 58%,#102b43); }
+        .seasonal-victory { background: radial-gradient(ellipse at 90% 0%,#9b7542 0%,transparent 48%),linear-gradient(160deg,#352a20,#665039 58%,#30271f); }
+        .seasonal-remembrance { background: radial-gradient(ellipse at 90% 0%,#8a4b55 0%,transparent 48%),linear-gradient(160deg,#301c28,#57323a 58%,#2a1b25); }
+        .seasonal-independence { background: radial-gradient(ellipse at 90% 0%,#287b59 0%,transparent 48%),linear-gradient(160deg,#082f26,#155b40 58%,#092d28); }
+        .seasonal-mujahid { background: radial-gradient(ellipse at 90% 0%,#a7653b 0%,transparent 48%),linear-gradient(160deg,#39251f,#70472e 58%,#30231f); }
+        .seasonal-revolution { background: radial-gradient(ellipse at 90% 0%,#8a3f45 0%,transparent 48%),linear-gradient(160deg,#321c26,#542b32 58%,#251c24); }
         .seasonal-banner::after { content:""; position:absolute; pointer-events:none; right:1.5rem; top:50%; width:7rem; height:7rem; transform:translateY(-50%); border:1px solid currentColor; border-radius:50%; opacity:.12; box-shadow:0 0 0 14px rgba(255,255,255,.025),0 0 0 28px rgba(255,255,255,.02); }
         .seasonal-banner-ramadan::after { content:"☾"; display:grid; place-items:center; border:0; font:8rem/1 Georgia,serif; color:#d1fae5; opacity:.28; }
         .seasonal-banner-ramadan-last-ten::after { content:"✦"; display:grid; place-items:center; border:0; font:7rem/1 Georgia,serif; color:#e0e7ff; opacity:.28; }

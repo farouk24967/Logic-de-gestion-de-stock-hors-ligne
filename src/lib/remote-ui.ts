@@ -6,6 +6,8 @@ export type SeasonalEventId =
   | "ramadan" | "ramadan-last-ten" | "eid-fitr" | "dhul-hijjah"
   | "arafah" | "eid-adha" | "hijri-new-year" | "ashura"
   | "mawlid" | "isra-miraj" | "mid-shaban" | "new-year"
+  | "yennayer" | "labour-day" | "victory-day" | "remembrance-day"
+  | "independence-day" | "national-mujahid-day" | "revolution-day"
 
 export type SeasonalTheme = "emerald" | "midnight" | "sand" | "blue" | "rose" | "teal" | "violet" | "gold" | "terracotta" | "sky" | "burgundy" | "neutral"
 export type SeasonalSlot = "top" | "content"
@@ -13,7 +15,7 @@ export type SeasonalIcon = "moon" | "star" | "sparkles" | "sunrise" | "calendar"
 
 type ComponentBase = { id: string; slot: SeasonalSlot; theme: SeasonalTheme }
 export type RemoteUiComponent =
-  | (ComponentBase & { type: "banner"; title: string; subtitle: string; eyebrow?: string; icon?: SeasonalIcon; ctaLabel?: string; ctaHref?: string })
+  | (ComponentBase & { type: "banner"; title: string; subtitle: string; eyebrow?: string; icon?: SeasonalIcon; ctaLabel?: string; ctaHref?: string; imageUrl?: string; imageCredit?: string; imageSourceUrl?: string })
   | (ComponentBase & { type: "card"; title: string; body: string; icon?: SeasonalIcon })
   | (ComponentBase & { type: "carousel"; title?: string; items: { title: string; body: string }[] })
   | (ComponentBase & { type: "button"; label: string; href: string })
@@ -30,9 +32,16 @@ export type RemoteUiConfig = {
 
 const banner = (
   id: SeasonalEventId, title: string, subtitle: string, theme: SeasonalTheme,
-  eyebrow: string, icon: SeasonalIcon,
+  eyebrow: string, icon: SeasonalIcon, imageUrl?: string, imageCredit?: string,
 ): RemoteUiComponent => ({
   id, type: "banner", slot: "top", title, subtitle, theme, eyebrow, icon,
+  imageUrl: imageUrl ?? "https://upload.wikimedia.org/wikipedia/commons/thumb/7/79/Fanous_Ramadan.jpg/1280px-Fanous_Ramadan.jpg",
+  imageCredit: imageCredit ?? "Ibrahim.ID / Wikimedia Commons — CC BY-SA 3.0",
+  imageSourceUrl: imageUrl?.includes("Le_M%C3%A9morial")
+    ? "https://commons.wikimedia.org/wiki/File:Le_M%C3%A9morial_du_Martyr_(16464932931).jpg"
+    : imageUrl?.includes("Algerian_flag_wavy")
+      ? "https://commons.wikimedia.org/wiki/File:Algerian_flag_wavy.jpg"
+      : "https://commons.wikimedia.org/wiki/File:Fanous_Ramadan.jpg",
 })
 
 export const DEFAULT_REMOTE_UI_CONFIG: RemoteUiConfig = {
@@ -53,7 +62,14 @@ export const DEFAULT_REMOTE_UI_CONFIG: RemoteUiConfig = {
     mawlid: { enabled: true, components: [banner("mawlid", "Mawlid Nabawi", "À l'occasion de cette journée, place à la paix, au respect et à la bienveillance.", "violet", "MAWLID", "sparkles")] },
     "isra-miraj": { enabled: true, components: [banner("isra-miraj", "Isra et Mi'raj", "Une occasion de recueillement et de spiritualité.", "midnight", "27 RAJAB", "moon")] },
     "mid-shaban": { enabled: true, components: [banner("mid-shaban", "Nuit du milieu de Chaabane", "Un moment de recueillement et de préparation spirituelle.", "teal", "15 CHAABANE", "star")] },
-    "new-year": { enabled: true, components: [banner("new-year", "Bonne année !", "Toute l'équipe Inventra vous souhaite une année pleine de réussite.", "blue", "1er JANVIER", "sparkles")] },
+    "new-year": { enabled: true, components: [banner("new-year", "Bonne année !", "Toute l'équipe Inventra vous souhaite une année pleine de réussite.", "blue", "1er JANVIER", "sparkles", "https://upload.wikimedia.org/wikipedia/commons/7/7d/Algerian_flag_wavy.jpg", "Robo / Wikimedia Commons — domaine public")] },
+    yennayer: { enabled: true, components: [banner("yennayer", "Assegas Ameggaz !", "Inventra célèbre Yennayer et la richesse du patrimoine algérien.", "teal", "12 JANVIER · YENNAYER", "sparkles", "https://upload.wikimedia.org/wikipedia/commons/7/7d/Algerian_flag_wavy.jpg", "Robo / Wikimedia Commons — domaine public")] },
+    "labour-day": { enabled: true, components: [banner("labour-day", "Bonne fête du Travail", "Hommage à celles et ceux qui font avancer les entreprises et les commerces.", "blue", "1er MAI", "star", "https://upload.wikimedia.org/wikipedia/commons/7/7d/Algerian_flag_wavy.jpg", "Robo / Wikimedia Commons — domaine public")] },
+    "victory-day": { enabled: true, components: [banner("victory-day", "Journée de la Victoire", "19 mars 1962 — mémoire et hommage à l'histoire de l'Algérie.", "gold", "19 MARS", "star", "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/54/Le_M%C3%A9morial_du_Martyr_%2816464932931%29.jpg/960px-Le_M%C3%A9morial_du_Martyr_%2816464932931%29.jpg", "Henry_Marion / Wikimedia Commons — CC BY-SA 2.0")] },
+    "remembrance-day": { enabled: true, components: [banner("remembrance-day", "Journée nationale de la Mémoire", "8 mai — se souvenir de l'histoire et transmettre la mémoire.", "burgundy", "8 MAI", "calendar", "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/54/Le_M%C3%A9morial_du_Martyr_%2816464932931%29.jpg/960px-Le_M%C3%A9morial_du_Martyr_%2816464932931%29.jpg", "Henry_Marion / Wikimedia Commons — CC BY-SA 2.0")] },
+    "independence-day": { enabled: true, components: [banner("independence-day", "Bonne fête de l'Indépendance", "5 juillet 1962 — célébrons l'Algérie, son histoire et son avenir.", "emerald", "5 JUILLET", "sparkles", "https://upload.wikimedia.org/wikipedia/commons/7/7d/Algerian_flag_wavy.jpg", "Robo / Wikimedia Commons — domaine public")] },
+    "national-mujahid-day": { enabled: true, components: [banner("national-mujahid-day", "Journée nationale du Moudjahid", "20 août — une journée de mémoire et de reconnaissance.", "terracotta", "20 AOÛT", "calendar", "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/54/Le_M%C3%A9morial_du_Martyr_%2816464932931%29.jpg/960px-Le_M%C3%A9morial_du_Martyr_%2816464932931%29.jpg", "Henry_Marion / Wikimedia Commons — CC BY-SA 2.0")] },
+    "revolution-day": { enabled: true, components: [banner("revolution-day", "Anniversaire de la Révolution", "1er novembre 1954 — mémoire et hommage à celles et ceux qui ont marqué l'histoire.", "burgundy", "1er NOVEMBRE", "star", "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/54/Le_M%C3%A9morial_du_Martyr_%2816464932931%29.jpg/960px-Le_M%C3%A9morial_du_Martyr_%2816464932931%29.jpg", "Henry_Marion / Wikimedia Commons — CC BY-SA 2.0")] },
   },
 }
 
@@ -64,6 +80,8 @@ const SAFE_HREFS = new Set(["/", "/pos/", "/products/", "/customers/", "/analyti
 const EVENT_IDS: SeasonalEventId[] = [
   "ramadan", "ramadan-last-ten", "eid-fitr", "dhul-hijjah", "arafah", "eid-adha",
   "hijri-new-year", "ashura", "mawlid", "isra-miraj", "mid-shaban", "new-year",
+  "yennayer", "labour-day", "victory-day", "remembrance-day", "independence-day",
+  "national-mujahid-day", "revolution-day",
 ]
 
 function shortText(value: unknown, max = 180): string | null {
@@ -82,7 +100,19 @@ function parseComponent(value: unknown): RemoteUiComponent | null {
     const title = shortText(v.title, 100), subtitle = shortText(v.subtitle, 220)
     if (!title || !subtitle) return null
     const href = typeof v.ctaHref === "string" && SAFE_HREFS.has(v.ctaHref) ? v.ctaHref : undefined
-    return { id, type: "banner", slot, theme, title, subtitle, eyebrow: shortText(v.eyebrow, 40) ?? undefined, icon, ctaLabel: shortText(v.ctaLabel, 40) ?? undefined, ctaHref: href }
+    const rawImageUrl = typeof v.imageUrl === "string" ? v.imageUrl : ""
+    let imageUrl: string | undefined
+    try {
+      const parsedImageUrl = new URL(rawImageUrl)
+      if (parsedImageUrl.protocol === "https:" && ["upload.wikimedia.org", "thumb.wikimedia.org"].includes(parsedImageUrl.hostname)) imageUrl = parsedImageUrl.toString()
+    } catch {}
+    const rawSourceUrl = typeof v.imageSourceUrl === "string" ? v.imageSourceUrl : ""
+    let imageSourceUrl: string | undefined
+    try {
+      const parsedSourceUrl = new URL(rawSourceUrl)
+      if (parsedSourceUrl.protocol === "https:" && parsedSourceUrl.hostname === "commons.wikimedia.org") imageSourceUrl = parsedSourceUrl.toString()
+    } catch {}
+    return { id, type: "banner", slot, theme, title, subtitle, eyebrow: shortText(v.eyebrow, 40) ?? undefined, icon, ctaLabel: shortText(v.ctaLabel, 40) ?? undefined, ctaHref: href, imageUrl, imageCredit: shortText(v.imageCredit, 100) ?? undefined, imageSourceUrl }
   }
   if (v.type === "card") {
     const title = shortText(v.title, 100), body = shortText(v.body, 220)
@@ -195,6 +225,14 @@ function getHijriParts(date: Date, offsetDays: number): { month: number; day: nu
 
 /** Événement courant. Le calendrier Umm al-Qura est indicatif : l'administrateur peut décaler de -2 à +2 jours via le JSON. */
 export function getActiveSeasonalEvent(date: Date, offsetDays = 0): SeasonalEventId | null {
+  const month = date.getMonth(), day = date.getDate()
+  if (month === 0 && day === 12) return "yennayer"
+  if (month === 4 && day === 1) return "labour-day"
+  if (month === 2 && day === 19) return "victory-day"
+  if (month === 4 && day === 8) return "remembrance-day"
+  if (month === 6 && day === 5) return "independence-day"
+  if (month === 7 && day === 20) return "national-mujahid-day"
+  if (month === 10 && day === 1) return "revolution-day"
   const hijri = getHijriParts(date, offsetDays)
   if (hijri) {
     const { month, day } = hijri
@@ -210,7 +248,6 @@ export function getActiveSeasonalEvent(date: Date, offsetDays = 0): SeasonalEven
     if (month === 7 && day === 27) return "isra-miraj"
     if (month === 8 && day === 15) return "mid-shaban"
   }
-  const month = date.getMonth(), day = date.getDate()
   if (month === 0 && day <= 3) return "new-year"
   return null
 }

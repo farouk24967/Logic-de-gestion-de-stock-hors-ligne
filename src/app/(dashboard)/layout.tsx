@@ -125,7 +125,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const renderNav = () => (
     <>
         <nav className="flex-1 px-4 space-y-1 overflow-y-auto pb-4">
-          <p className="px-4 pt-2 pb-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{t("Vue d'ensemble")}</p>
+          <NavGroup title={t("Vue d'ensemble")} open={["/", "/ai", "/scan", "/analytics", "/journal", "/cloture", "/calendrier", "/personnalisation", "/adhkar", "/database"].includes(pathname)}> 
           <NavItem href="/" icon={<LayoutDashboard size={20} />} label={t("Tableau de Bord")} active={pathname === "/"} />
           <NavItem href="/ai" icon={<Sparkles size={20} />} label={t("Assistant IA")} active={pathname === "/ai"} />
           <NavItem href="/scan" icon={<Barcode size={20} />} label={t("Scan")} active={pathname === "/scan"} />
@@ -137,68 +137,68 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <NavItem href="/adhkar" icon={<Sunrise size={20} />} label={t("Adhkar")} active={pathname === "/adhkar"} />
           <NavItem href="/database" icon={<Database size={20} />} label={t("Base de données")} active={pathname === "/database"} />
 
-          <p className="px-4 pt-4 pb-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{t("Catalogue")}</p>
+          </NavGroup>
+          <NavGroup title={t("Catalogue")} open={["/products", "/categories", "/inventory", "/inventaire", "/peremption", "/etiquettes"].some((path) => pathname.startsWith(path))}>
           <NavItem href="/products" icon={<Package size={20} />} label={t("Produits")} active={pathname === "/products"} badge={outOfStock.length > 0 ? outOfStock.length.toString() : undefined} />
           <NavItem href="/categories" icon={<Tag size={20} />} label={t("Catégories")} active={pathname === "/categories"} />
           <NavItem href="/inventory" icon={<FileText size={20} />} label={t("Stock")} active={pathname === "/inventory"} badge={lowStock.length > 0 ? lowStock.length.toString() : undefined} />
           {featureOn(settings, "inventaire") && <NavItem href="/inventaire" icon={<ClipboardCheck size={20} />} label={t("Inventaire")} active={pathname === "/inventaire"} />}
           {featureOn(settings, "peremption") && <NavItem href="/peremption" icon={<CalendarClock size={20} />} label={t("Péremption")} active={pathname === "/peremption"} />}
           {featureOn(settings, "etiquettes") && <NavItem href="/etiquettes" icon={<Printer size={20} />} label={t("Étiquettes")} active={pathname === "/etiquettes"} />}
+          </NavGroup>
 
           {hasModule(settings, "restaurant") && (
-            <>
-              <p className="px-4 pt-4 pb-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{t("Restaurant")}</p>
+            <NavGroup title={t("Restaurant")} open={pathname.startsWith("/menu") || pathname.startsWith("/tables")}>
               <NavItem href="/menu" icon={<UtensilsCrossed size={20} />} label={t("Menu / Carte")} active={pathname === "/menu"} />
               <NavItem href="/tables" icon={<Sofa size={20} />} label={t("Tables")} active={pathname === "/tables"} />
-            </>
+            </NavGroup>
           )}
 
           {hasModule(settings, "ecommerce") && (
-            <>
-              <p className="px-4 pt-4 pb-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{t("E-commerce")}</p>
+            <NavGroup title={t("E-commerce")} open={pathname.startsWith("/channels")}>
               <NavItem href="/channels" icon={<Globe size={20} />} label={t("Canaux de vente")} active={pathname === "/channels"} />
-            </>
+            </NavGroup>
           )}
 
           {hasModule(settings, "logistics") && (
-            <>
-              <p className="px-4 pt-4 pb-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{t("Logistique")}</p>
+            <NavGroup title={t("Logistique")} open={pathname.startsWith("/warehouses")}>
               <NavItem href="/warehouses" icon={<Warehouse size={20} />} label={t("Entrepôts")} active={pathname === "/warehouses"} />
-            </>
+            </NavGroup>
           )}
 
           {hasModule(settings, "industrial") && (
-            <>
-              <p className="px-4 pt-4 pb-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{t("Industriel")}</p>
+            <NavGroup title={t("Industriel")} open={pathname.startsWith("/industrial")}>
               <NavItem href="/industrial" icon={<Factory size={20} />} label={t("Production")} active={pathname === "/industrial"} />
-            </>
+            </NavGroup>
           )}
 
           {hasModule(settings, "pharma") && (
-            <>
-              <p className="px-4 pt-4 pb-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{t("Pharmacie")}</p>
+            <NavGroup title={t("Pharmacie")} open={pathname.startsWith("/pharma")}>
               <NavItem href="/pharma" icon={<Activity size={20} />} label={t("Tableau de Bord")} active={pathname === "/pharma"} />
               <NavItem href="/pharma/stock" icon={<Pill size={20} />} label={t("Stock Médicaments")} active={pathname === "/pharma/stock"} />
               <NavItem href="/pharma/ventes" icon={<Receipt size={20} />} label={t("Historique Ventes")} active={pathname === "/pharma/ventes"} />
-            </>
+            </NavGroup>
           )}
 
-          <p className="px-4 pt-4 pb-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{t("Ventes & Marketing")}</p>
+          <NavGroup title={t("Ventes & Marketing")} open={pathname.startsWith("/pos") || pathname.startsWith("/coupons")}>
           <NavItem href="/pos" icon={<ShoppingCart size={20} />} label={t("Point de Vente")} active={pathname === "/pos"} />
           <NavItem href="/coupons" icon={<Percent size={20} />} label={t("Coupons")} active={pathname === "/coupons"} />
+          </NavGroup>
 
-          <p className="px-4 pt-4 pb-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{t("Finances")}</p>
+          <NavGroup title={t("Finances")} open={["/expenses", "/interventions", "/location", "/credits"].some((path) => pathname.startsWith(path))}>
           <NavItem href="/expenses" icon={<TrendingDown size={20} />} label={t("Dépenses")} active={pathname === "/expenses"} />
           {settings.extras?.includes("interventions") && <NavItem href="/interventions" icon={<Wrench size={20} />} label={t("Devis & interventions")} active={pathname === "/interventions"} />}
           {settings.extras?.includes("location") && <NavItem href="/location" icon={<CalendarRange size={20} />} label={t("Location")} active={pathname === "/location"} />}
           {featureOn(settings, "credits") && <NavItem href="/credits" icon={<Wallet size={20} />} label={t("Crédits & dettes")} active={pathname === "/credits"} />}
+          </NavGroup>
 
-          <p className="px-4 pt-4 pb-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{t("CRM")}</p>
+          <NavGroup title={t("CRM")} open={["/customers", "/suppliers", "/employees", "/aide", "/sauvegarde"].some((path) => pathname.startsWith(path))}>
           <NavItem href="/customers" icon={<Users size={20} />} label={t("Clients")} active={pathname === "/customers"} />
           <NavItem href="/suppliers" icon={<Truck size={20} />} label={t("Fournisseurs")} active={pathname === "/suppliers"} />
           {!blockedPaths.includes("/employees") && <NavItem href="/employees" icon={<Briefcase size={20} />} label={t("Employés")} active={pathname === "/employees"} />}
           {featureOn(settings, "aide") && <NavItem href="/aide" icon={<LifeBuoy size={20} />} label={t("Aide & formation")} active={pathname === "/aide"} />}
           <NavItem href="/sauvegarde" icon={<HardDrive size={20} />} label={t("Sauvegarde")} active={pathname === "/sauvegarde"} />
+          </NavGroup>
         </nav>
 
         <div className="p-4 mt-auto border-t">
@@ -220,7 +220,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       </SeasonalSidebarSkin></aside>
 
       <main className="flex-1 flex flex-col overflow-hidden">
-        <header className="min-h-16 flex flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-6 border-b bg-background/50 backdrop-blur-sm">
+        <header className="min-h-16 flex flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-6 border-b bg-background">
           <div className="flex items-center gap-2 sm:gap-4">
             <Sheet>
               <SheetTrigger render={<Button variant="ghost" size="icon" className="md:hidden" />}>
@@ -295,6 +295,15 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <div className="flex-1 overflow-auto p-3 sm:p-6 min-w-0"><SeasonalUi slot="content" /><ErrorBoundary key={pathname}>{children}</ErrorBoundary></div>
       </main>
     </div>
+  )
+}
+
+function NavGroup({ title, open = false, children }: { title: string; open?: boolean; children: React.ReactNode }) {
+  return (
+    <details open={open} className="rounded-xl px-1 py-1">
+      <summary className="cursor-pointer select-none rounded-lg px-3 py-2 text-xs font-bold uppercase tracking-wider text-muted-foreground transition-colors hover:bg-white/10 hover:text-foreground">{title}</summary>
+      <div className="mt-1 space-y-1">{children}</div>
+    </details>
   )
 }
 
