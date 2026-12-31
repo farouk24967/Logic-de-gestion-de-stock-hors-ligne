@@ -39,8 +39,16 @@ export default function CustomersPage() {
   const [card, setCard] = useState<Customer | null>(null)
   const [history, setHistory] = useState<Customer | null>(null)
 
-  const q = search.toLowerCase()
-  const filtered = customers.filter((c) => c.name.toLowerCase().includes(q) || c.email.toLowerCase().includes(q) || c.phone.includes(search) || cardNumber(c).includes(search.replace(/\s/g, "")))
+  const filtered = useMemo(() => {
+    const q = search.toLowerCase()
+    const cardQuery = search.replace(/\s/g, "")
+    return customers.filter((c) =>
+      c.name.toLowerCase().includes(q) ||
+      c.email.toLowerCase().includes(q) ||
+      c.phone.includes(search) ||
+      cardNumber(c).includes(cardQuery)
+    )
+  }, [customers, search])
 
   const stats = useMemo(() => {
     const now = new Date()
