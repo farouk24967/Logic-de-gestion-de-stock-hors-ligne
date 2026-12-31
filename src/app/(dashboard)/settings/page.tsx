@@ -359,7 +359,7 @@ export default function SettingsPage() {
           </CardContent>
         </Card>
 
-        <Card className="bg-card/50">
+        <Card id="settings-business" className="scroll-mt-20 bg-card/70">
           <CardHeader>
             <CardTitle className="flex items-center gap-2"><Package className="h-5 w-5 text-primary" />Mon commerce</CardTitle>
           </CardHeader>
@@ -457,7 +457,7 @@ export default function SettingsPage() {
         </Card>
 
         {/* Backup */}
-        <Card className="bg-card/50">
+        <Card id="settings-backup" className="scroll-mt-20 bg-card/70">
           <CardHeader>
             <CardTitle className="flex items-center gap-2"><Download className="h-5 w-5 text-primary" />Sauvegarde & Restauration</CardTitle>
           </CardHeader>
