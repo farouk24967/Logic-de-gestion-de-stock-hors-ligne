@@ -30,7 +30,10 @@ function Field({ label, hint, children, wide }: { label: string; hint?: string; 
 }
 
 export default function CustomersPage() {
-  const { customers, addCustomer, updateCustomer, deleteCustomer } = useData()
+  const customers = useData((s) => s.customers)
+  const addCustomer = useData((s) => s.addCustomer)
+  const updateCustomer = useData((s) => s.updateCustomer)
+  const deleteCustomer = useData((s) => s.deleteCustomer)
   const [search, setSearch] = useState("")
   const [editing, setEditing] = useState<Customer | null>(null)
   const [isNew, setIsNew] = useState(false)
