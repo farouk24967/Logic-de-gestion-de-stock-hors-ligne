@@ -1,6 +1,5 @@
 "use client"
 
-import { BrandLogo } from "@/components/brand-logo"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
@@ -10,7 +9,7 @@ import {
   TrendingDown, Sparkles, UtensilsCrossed, Sofa, Globe, Warehouse,
   Factory, Barcode, BarChart3, Pill, Activity, Receipt, Menu, Database,
   Languages, HardDrive
-  , Printer, Wallet, CalendarClock, ClipboardCheck, LifeBuoy, Wrench, CalendarRange, BookOpen, CalendarDays, Palette, Sunrise, KeyRound
+  , Printer, Wallet, CalendarClock, ClipboardCheck, LifeBuoy, Wrench, CalendarRange, BookOpen, CalendarDays, Palette, Sunrise
 } from "lucide-react"
 import { useTheme } from "next-themes"
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
@@ -23,6 +22,8 @@ import { useT, useLang, useInitLang } from "@/lib/i18n"
 import { loadModule } from "@/lib/modules-data"
 import { DEFAULT_PREFS, applyPrefs, type UserPrefs } from "@/lib/prefs"
 import { usePrefs } from "@/lib/menu-prefs"
+import { ErrorBoundary } from "@/components/error-boundary"
+import { repairStoredData } from "@/lib/repair"
 
 // Pages interdites selon le rôle (la restriction porte sur l'interface ; les données du compte sont partagées par l'équipe)
 const BLOCKED: Record<string, string[]> = {
@@ -59,7 +60,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       // Navigation interne (pas de rechargement) : l'application Android ne sait servir que la page d'accueil en accès direct
       router.replace("/login/")
     } else {
-      loadUserData(user.id).then(() => setLoaded(true))
+      // Répare les données anciennes avant l'affichage (évite les plantages des pages Produits, Clients, Point de vente)
+      repairStoredData(user.id).then(() => loadUserData(user.id)).then(() => setLoaded(true))
     }
   }, [user, loading, loadUserData, storageReady, router])
 
@@ -187,7 +189,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <p className="px-4 pt-4 pb-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{t("Finances")}</p>
           <NavItem href="/expenses" icon={<TrendingDown size={20} />} label={t("Dépenses")} active={pathname === "/expenses"} />
           {settings.extras?.includes("interventions") && <NavItem href="/interventions" icon={<Wrench size={20} />} label={t("Devis & interventions")} active={pathname === "/interventions"} />}
-          {settings.extras?.includes("codes") && <NavItem href="/codes" icon={<KeyRound size={20} />} label={t("Codes & licences")} active={pathname === "/codes"} />}
           {settings.extras?.includes("location") && <NavItem href="/location" icon={<CalendarRange size={20} />} label={t("Location")} active={pathname === "/location"} />}
           {featureOn(settings, "credits") && <NavItem href="/credits" icon={<Wallet size={20} />} label={t("Crédits & dettes")} active={pathname === "/credits"} />}
 
@@ -209,7 +210,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     <div className="flex h-screen w-full bg-muted/20">
       <aside className="w-64 flex-col hidden md:flex border-r bg-background/80 backdrop-blur-xl">
         <div className="p-6 flex items-center gap-3">
-          <BrandLogo />
+          <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center">
+            <Package className="h-5 w-5 text-primary-foreground" />
+          </div>
+          <span className="font-bold text-xl tracking-tight">Inventra</span>
         </div>
         {renderNav()}
       </aside>
@@ -224,12 +228,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               </SheetTrigger>
               <SheetContent side="left" className="p-0 w-72 flex flex-col">
                 <div className="p-6 flex items-center gap-3 border-b">
-                  <BrandLogo />
+                  <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center">
+                    <Package className="h-5 w-5 text-primary-foreground" />
+                  </div>
+                  <span className="font-bold text-xl tracking-tight">Inventra</span>
                 </div>
                 {renderNav()}
               </SheetContent>
             </Sheet>
-            <BrandLogo size={28} className="hidden md:flex [&_span]:text-base" />
             <h1 className="text-xs sm:text-sm font-medium text-muted-foreground hidden sm:block">
               {new Date().toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" })}
             </h1>
@@ -284,7 +290,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </header>
         <BackupReminder />
         {hasModule(settings, "pharma") && <PharmaAlertsBanner />}
-        <div className="flex-1 overflow-auto p-6">{children}</div>
+        <div className="flex-1 overflow-auto p-6"><ErrorBoundary key={pathname}>{children}</ErrorBoundary></div>
       </main>
     </div>
   )

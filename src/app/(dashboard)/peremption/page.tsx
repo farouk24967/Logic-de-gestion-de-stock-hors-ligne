@@ -59,26 +59,32 @@ export default function PeremptionPage() {
 
       {count("expired") > 0 && (
         <div className="flex items-center gap-2 rounded-lg border border-red-300 bg-red-50 text-red-700 p-3 text-sm">
-          <AlertTriangle size={16} />{count("expired")} produit(s) périmé(s) : retirez-les de la vente.
+          <AlertTriangle size={16} className="shrink-0" />{count("expired")} produit(s) périmé(s) : retirez-les de la vente.
         </div>
       )}
 
       <Card className="bg-card/50">
-        <CardHeader className="flex-row items-center justify-between gap-3 flex-wrap">
+        <CardHeader className="flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
           <CardTitle>Produits</CardTitle>
-          <Input className="w-56" placeholder="Rechercher…" value={q} onChange={(e) => setQ(e.target.value)} />
+          <Input className="w-full sm:w-56" placeholder="Rechercher…" value={q} onChange={(e) => setQ(e.target.value)} />
         </CardHeader>
-        <CardContent className="divide-y">
+        <CardContent className="divide-y p-0 sm:p-6">
           {shown.length === 0 && <p className="text-sm text-muted-foreground py-6 text-center">Aucun produit.</p>}
           {shown.map(({ p, level, days }) => (
-            <div key={p.id} className="flex items-center gap-3 py-2 flex-wrap">
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium truncate">{p.name}</p>
-                <p className="text-xs text-muted-foreground">Stock : {p.stock}{level !== "none" && ` · ${days < 0 ? `périmé depuis ${-days} j` : `dans ${days} j`}`}</p>
+            <div key={p.id} className="flex flex-col gap-2 py-3 px-4 sm:px-0 sm:flex-row sm:items-center sm:gap-3">
+              <div className="min-w-0 flex-1 space-y-1">
+                <div className="flex items-center gap-2">
+                  <p className="text-sm font-medium truncate min-w-0">{p.name}</p>
+                  <span className={`shrink-0 text-xs px-2 py-0.5 rounded-full ${BADGE[level].cls}`}>{BADGE[level].label}</span>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Stock : {p.stock}{level !== "none" && ` · ${days < 0 ? `périmé depuis ${-days} j` : `dans ${days} j`}`}
+                </p>
               </div>
-              <span className={`text-xs px-2 py-0.5 rounded-full ${BADGE[level].cls}`}>{BADGE[level].label}</span>
-              <Input type="date" className="w-40" value={p.expiry || ""} onChange={(e) => updateProduct({ ...p, expiry: e.target.value || undefined })} />
-              <Input className="w-28" placeholder="Lot" value={p.lot || ""} onChange={(e) => updateProduct({ ...p, lot: e.target.value || undefined })} />
+              <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0">
+                <Input type="date" className="w-full sm:w-40" value={p.expiry || ""} onChange={(e) => updateProduct({ ...p, expiry: e.target.value || undefined })} />
+                <Input className="w-full sm:w-28" placeholder="Lot" value={p.lot || ""} onChange={(e) => updateProduct({ ...p, lot: e.target.value || undefined })} />
+              </div>
             </div>
           ))}
         </CardContent>

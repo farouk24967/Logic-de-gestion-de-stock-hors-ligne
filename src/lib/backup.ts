@@ -1,6 +1,7 @@
 import { localdbGet, localdbSave, localdbDelete } from "./localdb"
 import { saveFile } from "./files"
-import { useAuth } from "./store"
+import { useAuth, DATA_SECTIONS } from "./store"
+import { normalizeProduct, normalizeCustomer } from "./repair"
 
 function currentId(): string {
   const id = useAuth.getState().user?.id
@@ -47,19 +48,40 @@ export async function exportBackup(username: string): Promise<string> {
   return name
 }
 
+/**
+ * Répare une sauvegarde ancienne ou incomplète avant restauration :
+ * une section qui n'est pas une liste est ignorée, les éléments vides ou invalides sont retirés,
+ * et des paramètres incomplets sont refusés (pour garder les réglages actuels).
+ */
+export function cleanBackupData(input: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...input }
+  for (const key of DATA_SECTIONS) {
+    const value = out[key]
+    if (value === undefined) continue
+    if (key === "settings") {
+      if (!value || typeof value !== "object" || Array.isArray(value)) delete out[key]
+      continue
+    }
+    if (!Array.isArray(value)) { delete out[key]; continue }
+    const items = value.filter((item) => item && typeof item === "object" && !Array.isArray(item)) as Record<string, unknown>[]
+    out[key] = key === "products" ? items.map(normalizeProduct) : key === "customers" ? items.map(normalizeCustomer) : items
+  }
+  return out
+}
+
 /** Lit un fichier de sauvegarde (format Inventra ou ancien format de la page Base de données) sans rien modifier. */
 export async function parseBackupFile(file: File): Promise<Record<string, unknown>> {
   let json: Record<string, unknown>
   try { json = JSON.parse(await file.text()) } catch { throw new Error("Ce fichier n'est pas une sauvegarde valide.") }
   if (json.app === "inventra" && json.data && typeof json.data === "object") {
     const modules = (json.modules && typeof json.modules === "object") ? json.modules as Record<string, unknown> : {}
-    return { ...(json.data as Record<string, unknown>), modules }
+    return { ...cleanBackupData(json.data as Record<string, unknown>), modules }
   }
   const own = json[`app_data_${currentId()}`]
   const first = Object.keys(json).find((k) => k.startsWith("app_data_"))
   const entry = own ?? (first ? json[first] : undefined)
   if (entry && typeof entry === "object" && Array.isArray((entry as Record<string, unknown>).products)) {
-    return { ...(entry as Record<string, unknown>), modules: {} }
+    return { ...cleanBackupData(entry as Record<string, unknown>), modules: {} }
   }
   throw new Error("Ce fichier n'est pas une sauvegarde Inventra.")
 }
