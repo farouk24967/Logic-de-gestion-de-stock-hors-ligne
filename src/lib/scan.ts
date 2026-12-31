@@ -7,6 +7,8 @@ export type ParsedScan = {
   barcode: string
   /** SKU lu (ou contenu du champ `sku` d'un QR produit JSON). */
   sku: string
+  /** Identifiant stable, présent dans les QR produits Inventra. */
+  productId: number | null
   /** Nom, uniquement présent dans un QR produit JSON. */
   name: string
   /** Objet JSON complet si le QR est un QR produit Inventra. */
@@ -37,12 +39,13 @@ export function parseScan(input: string): ParsedScan {
     // Pas du JSON : c'est un code simple.
   }
 
-  if (!extra) return { raw, barcode: raw, sku: raw, name: "", extra: null }
+  if (!extra) return { raw, barcode: raw, sku: raw, productId: null, name: "", extra: null }
 
   return {
     raw,
     barcode: asText(extra.barcode ?? extra.code),
     sku: asText(extra.sku ?? extra.SKU),
+    productId: Number.isSafeInteger(Number(extra.productId)) && Number(extra.productId) > 0 ? Number(extra.productId) : null,
     name: asText(extra.name ?? extra.Nom ?? extra.product_name),
     extra,
   }
@@ -52,6 +55,10 @@ const norm = (s: string) => s.trim().toLowerCase()
 
 /** Retrouve un produit existant par code-barres (prioritaire) puis par SKU. */
 export function findProductByScan(products: Product[], scan: ParsedScan): Product | undefined {
+  if (scan.productId !== null) {
+    const byId = products.find((p) => p.id === scan.productId)
+    if (byId) return byId
+  }
   const barcode = norm(scan.barcode)
   const sku = norm(scan.sku)
   if (barcode) {
