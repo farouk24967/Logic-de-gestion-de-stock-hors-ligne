@@ -73,7 +73,7 @@ function ComponentView({ component, onDismiss }: { component: RemoteUiComponent;
             {component.eyebrow && <p className={`text-[9px] font-bold uppercase tracking-[0.24em] opacity-80 sm:text-[10px] ${accentClasses[component.theme]}`}>{component.eyebrow}</p>}
             <h2 className="mt-1 max-w-3xl text-lg font-bold leading-tight tracking-tight sm:text-2xl">{component.title}</h2>
             <p className="mt-1.5 max-w-2xl text-xs leading-relaxed opacity-90 sm:text-sm">{component.subtitle}</p>
-            {component.imageCredit && <p className="mt-2 text-[9px] opacity-65">{component.imageCredit}</p>}
+            {component.imageCredit && <p className="mt-2 text-[9px] opacity-65">{component.imageSourceUrl ? <a href={component.imageSourceUrl} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:opacity-100">{component.imageCredit}</a> : component.imageCredit}</p>}
             {component.ctaLabel && component.ctaHref && (
               <Link href={component.ctaHref} className="mt-3 inline-flex items-center rounded-lg border border-current/20 bg-white/10 px-3.5 py-2 text-xs font-semibold  transition hover:-translate-y-0.5 hover:bg-white/20">
                 {component.ctaLabel}
