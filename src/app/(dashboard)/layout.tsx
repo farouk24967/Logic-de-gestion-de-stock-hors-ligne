@@ -219,7 +219,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       </aside>
 
       <main className="flex-1 flex flex-col overflow-hidden">
-        <header className="h-16 flex items-center justify-between px-4 sm:px-6 border-b bg-background/50 backdrop-blur-sm">
+        <header className="min-h-16 flex flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-6 border-b bg-background/50 backdrop-blur-sm">
           <div className="flex items-center gap-2 sm:gap-4">
             <Sheet>
               <SheetTrigger render={<Button variant="ghost" size="icon" className="md:hidden" />}>
@@ -236,14 +236,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 {renderNav()}
               </SheetContent>
             </Sheet>
-            <h1 className="text-xs sm:text-sm font-medium text-muted-foreground hidden sm:block">
+            <h1 className="text-xs sm:text-sm font-medium text-muted-foreground hidden md:block">
               {new Date().toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" })}
             </h1>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1 sm:gap-3 min-w-0 flex-wrap justify-end">
             <button type="button" onClick={() => setLang(lang === "ar" ? "fr" : "ar")} title={t("Langue")}
               className="cursor-pointer h-9 px-2 rounded-lg flex items-center gap-1 text-xs text-muted-foreground hover:bg-muted transition-colors">
-              <Languages size={16} />{lang === "ar" ? "FR" : "عربي"}
+              <Languages size={16} /><span className="hidden sm:inline">{lang === "ar" ? "FR" : "عربي"}</span>
             </button>
             {/* Sync Status */}
             <SyncStatusIndicator />
@@ -290,7 +290,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </header>
         <BackupReminder />
         {hasModule(settings, "pharma") && <PharmaAlertsBanner />}
-        <div className="flex-1 overflow-auto p-6"><ErrorBoundary key={pathname}>{children}</ErrorBoundary></div>
+        <div className="flex-1 overflow-auto p-3 sm:p-6 min-w-0"><ErrorBoundary key={pathname}>{children}</ErrorBoundary></div>
       </main>
     </div>
   )
