@@ -290,10 +290,10 @@ export default function ProductsPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-3xl font-bold tracking-tight">Produits</h2>
+          <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold tracking-tight">Produits</h2>
           <p className="text-muted-foreground mt-1">{products.length} produits · {lowStock.length} stock faible · {outOfStock.length} rupture</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" onClick={importCsv} className="gap-1"><Upload size={14} />Import</Button>
           <Button variant="outline" size="sm" onClick={exportCsv} className="gap-1"><Download size={14} />Export</Button>
           <Button variant="outline" onClick={() => setScanOpen((v) => !v)} className="gap-2"><Camera size={16} />{scanOpen ? "Fermer le scan" : "Scanner"}</Button>
@@ -314,7 +314,7 @@ export default function ProductsPage() {
       )}
 
       {/* Stats */}
-      <div className="grid grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <Card className="bg-card/50"><CardContent className="p-3"><div className="text-sm text-muted-foreground">Total</div><div className="text-xl font-bold">{products.length}</div></CardContent></Card>
         <Card className="bg-card/50"><CardContent className="p-3"><div className="text-sm text-muted-foreground">En stock</div><div className="text-xl font-bold text-green-500">{products.filter((p) => p.stock > p.min_stock).length}</div></CardContent></Card>
         <Card className="bg-card/50"><CardContent className="p-3"><div className="text-sm text-muted-foreground">Stock faible</div><div className="text-xl font-bold text-amber-500">{lowStock.length}</div></CardContent></Card>
@@ -328,7 +328,7 @@ export default function ProductsPage() {
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <input type="text" placeholder="Rechercher par nom, SKU, code-barres..." value={search} onChange={(e) => setSearch(e.target.value)} className="w-full h-9 pl-9 pr-3 text-sm rounded-md border bg-background/50 focus:outline-none focus:ring-1 focus:ring-primary" />
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <select value={filterCategory} onChange={(e) => setFilterCategory(e.target.value)} className="h-9 px-3 text-sm rounded-md border bg-background/50">
                 <option value="">Toutes catégories</option>
                 {categories.map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
