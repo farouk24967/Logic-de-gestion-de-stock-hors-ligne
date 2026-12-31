@@ -220,7 +220,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       </SeasonalSidebarSkin></aside>
 
       <main className="flex-1 flex flex-col overflow-hidden">
-        <header className="min-h-16 flex flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-6 border-b bg-background/50 backdrop-blur-sm">
+        <header className="min-h-16 flex flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-6 border-b bg-background">
           <div className="flex items-center gap-2 sm:gap-4">
             <Sheet>
               <SheetTrigger render={<Button variant="ghost" size="icon" className="md:hidden" />}>
