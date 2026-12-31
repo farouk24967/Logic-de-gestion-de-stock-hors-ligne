@@ -292,7 +292,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <BackupReminder />
         <SeasonalUi slot="top" />
         {hasModule(settings, "pharma") && <PharmaAlertsBanner />}
-        <div className="flex-1 overflow-auto p-3 sm:p-6 min-w-0"><ErrorBoundary key={pathname}>{children}</ErrorBoundary></div>
+        <div className="flex-1 overflow-auto p-3 sm:p-6 min-w-0"><SeasonalUi slot="content" /><ErrorBoundary key={pathname}>{children}</ErrorBoundary></div>
       </main>
     </div>
   )
