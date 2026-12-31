@@ -478,7 +478,9 @@ function mergeUserData(local: UserData, remote: UserData): UserData {
   if (!local) return remote;
   if (!remote) return local;
 
-  const merged = JSON.parse(JSON.stringify(local)) as UserData;
+  // Les tableaux sont reconstruits ci-dessous par mergeArray : cloner tout l'historique
+  // en JSON ici était coûteux pour les boutiques contenant des milliers de ventes.
+  const merged = { ...local } as UserData;
   merged.lastSync = Date.now();
 
   const allDeleted = [...(local.deletedItems || []), ...(remote.deletedItems || [])];
@@ -624,8 +626,8 @@ let writeQueue: Promise<void> = Promise.resolve()
 
 function withSync(userId: string, mutate: (data: UserData) => void): Promise<void> {
   const run = async () => {
-    const rawData = await loadUserDataFromStorage(userId) || JSON.parse(JSON.stringify(EMPTY_DATA))
-    const data = { ...JSON.parse(JSON.stringify(EMPTY_DATA)), ...rawData }
+    const rawData = await loadUserDataFromStorage(userId)
+    const data = hydrateUserData(rawData)
     mutate(data)
     await saveUserDataToStorage(userId, data)
   }
@@ -641,6 +643,22 @@ export type SectionChoice = "keep" | "replace" | "clear"
 
 function freshCopy(v: unknown): unknown {
   return v === undefined ? undefined : JSON.parse(JSON.stringify(v))
+}
+
+/**
+ * Complète les anciennes sauvegardes sans recopier en JSON les grosses listes
+ * déjà lues depuis IndexedDB/localStorage (la lecture fournit déjà un objet isolé).
+ */
+function hydrateUserData(rawData: Partial<UserData> | null): UserData {
+  const data = { ...EMPTY_DATA, ...(rawData || {}) } as UserData
+  const target = data as unknown as Record<string, unknown>
+  const defaults = EMPTY_DATA as unknown as Record<string, unknown>
+  for (const key of Object.keys(EMPTY_DATA)) {
+    if (!rawData || (rawData as Record<string, unknown>)[key] === undefined) {
+      target[key] = freshCopy(defaults[key])
+    }
+  }
+  return data
 }
 
 /** Applique section par section : garder l'existant, remplacer par la sauvegarde, ou vider. */
@@ -683,7 +701,7 @@ export const useData = create<DataState>((set) => ({
     
     // Afficher les données locales immédiatement
     if (localData) {
-      const initialized = { ...JSON.parse(JSON.stringify(EMPTY_DATA)), ...localData };
+      const initialized = hydrateUserData(localData);
       set({ ...initialized });
     }
 
@@ -693,9 +711,9 @@ export const useData = create<DataState>((set) => ({
       if (remoteData) {
         const merged = localData
           ? mergeUserData(localData, remoteData)
-          : { ...JSON.parse(JSON.stringify(EMPTY_DATA)), ...remoteData };
+          : hydrateUserData(remoteData);
 
-        const initialized = { ...JSON.parse(JSON.stringify(EMPTY_DATA)), ...merged };
+        const initialized = hydrateUserData(merged);
         await localdbSave(userId, initialized);
         set({ ...initialized });
         
@@ -709,7 +727,7 @@ export const useData = create<DataState>((set) => ({
 
     // 3. Si pas de données locales → données vides
     if (!localData) {
-      const empty = JSON.parse(JSON.stringify(EMPTY_DATA));
+      const empty = hydrateUserData(null);
       await localdbSave(userId, empty);
       set({ ...empty });
     }
