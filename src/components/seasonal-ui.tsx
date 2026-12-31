@@ -30,6 +30,19 @@ const accentClasses: Record<SeasonalTheme, string> = {
 }
 const iconMap = { moon: Moon, star: Star, sparkles: Sparkles, sunrise: Sunrise, calendar: CalendarDays, gift: Gift }
 const SAFE_FALLBACK = DEFAULT_REMOTE_UI_CONFIG
+export const SEASONAL_PREVIEW_KEY = "inventra:seasonal-preview:v1"
+function useSeasonalSelection(config: RemoteUiConfig) {
+  const [override, setOverride] = useState<string>("auto")
+  useEffect(() => {
+    const read = () => setOverride(localStorage.getItem(SEASONAL_PREVIEW_KEY) ?? "auto")
+    read()
+    window.addEventListener("storage", read)
+    window.addEventListener("inventra-seasonal-preview", read)
+    return () => { window.removeEventListener("storage", read); window.removeEventListener("inventra-seasonal-preview", read) }
+  }, [])
+  const automatic = getActiveSeasonalEvent(new Date(), config.hijriDateOffsetDays)
+  return override === "auto" ? automatic : override === "off" ? null : override as keyof typeof sidebarThemes
+}
 
 function SeasonalIconView({ name, className }: { name?: SeasonalIcon; className?: string }) {
   const Icon = name ? iconMap[name] : Sparkles
@@ -107,7 +120,8 @@ export function SeasonalUi({ slot }: { slot: SeasonalSlot }) {
     return () => { active = false }
   }, [])
 
-  const eventId = getActiveSeasonalEvent(new Date(), config.hijriDateOffsetDays)
+  const selectedEvent = useSeasonalSelection(config)
+  const eventId = selectedEvent
   if (!config.enabled || !eventId) return null
   const campaign = config.campaigns[eventId]
   if (!campaign || !campaign.enabled) return null
@@ -150,7 +164,8 @@ export function SeasonalSidebarSkin({ children, username }: { children: React.Re
     return () => { active = false }
   }, [])
 
-  const eventId = config.enabled ? getActiveSeasonalEvent(new Date(), config.hijriDateOffsetDays) : null
+  const selectedEvent = useSeasonalSelection(config)
+  const eventId = config.enabled ? selectedEvent : null
   const campaign = eventId ? config.campaigns[eventId] : null
   const enabled = !!campaign?.enabled
   const theme = enabled && eventId ? sidebarThemes[eventId] : null
