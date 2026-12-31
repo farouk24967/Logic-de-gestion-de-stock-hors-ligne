@@ -66,7 +66,7 @@ function ComponentView({ component, onDismiss }: { component: RemoteUiComponent;
         <div aria-hidden="true" className={`pointer-events-none absolute -right-2 -top-16 h-44 w-44 rounded-full border ${accentClasses[component.theme]} opacity-20`} />
         <div aria-hidden="true" className={`pointer-events-none absolute right-10 top-8 hidden h-20 w-20 rotate-45 rounded-2xl border ${accentClasses[component.theme]} opacity-20 sm:block`} />
         <div className="relative flex min-h-[142px] items-center gap-3 px-4 py-5 sm:min-h-[166px] sm:gap-5 sm:px-7 sm:py-6">
-          <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-current/20 bg-white/10 shadow-inner backdrop-blur-sm sm:h-14 sm:w-14 ${accentClasses[component.theme]}`}>
+          <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-current/20 bg-white/10 shadow-inner  sm:h-14 sm:w-14 ${accentClasses[component.theme]}`}>
             <SeasonalIconView name={component.icon} className="h-6 w-6 sm:h-7 sm:w-7" />
           </div>
           <div className="min-w-0 flex-1">
@@ -75,7 +75,7 @@ function ComponentView({ component, onDismiss }: { component: RemoteUiComponent;
             <p className="mt-1.5 max-w-2xl text-xs leading-relaxed opacity-90 sm:text-sm">{component.subtitle}</p>
             {component.imageCredit && <p className="mt-2 text-[9px] opacity-65">{component.imageCredit}</p>}
             {component.ctaLabel && component.ctaHref && (
-              <Link href={component.ctaHref} className="mt-3 inline-flex items-center rounded-lg border border-current/20 bg-white/10 px-3.5 py-2 text-xs font-semibold backdrop-blur-sm transition hover:-translate-y-0.5 hover:bg-white/20">
+              <Link href={component.ctaHref} className="mt-3 inline-flex items-center rounded-lg border border-current/20 bg-white/10 px-3.5 py-2 text-xs font-semibold  transition hover:-translate-y-0.5 hover:bg-white/20">
                 {component.ctaLabel}
               </Link>
             )}
@@ -191,7 +191,7 @@ export function SeasonalSidebarSkin({ children, username }: { children: React.Re
       <div aria-hidden="true" className={`pointer-events-none absolute inset-x-0 top-0 h-64 bg-gradient-to-b ${theme?.glow ?? "from-primary/10 to-transparent"}`} />
       <div aria-hidden="true" className="seasonal-sidebar-pattern pointer-events-none absolute inset-0 opacity-40" />
       {theme && (
-        <div className="relative mx-4 mt-3 mb-1 overflow-hidden rounded-2xl border border-current/15 bg-white/[0.07] px-4 py-3 shadow-lg backdrop-blur-sm">
+        <div className="relative mx-4 mt-3 mb-1 overflow-hidden rounded-2xl border border-current/15 bg-white/[0.07] px-4 py-3 shadow-lg ">
           <div aria-hidden="true" className="pointer-events-none absolute -right-5 -top-7 h-24 w-24 rounded-full border border-current/20" />
           <div aria-hidden="true" className="pointer-events-none absolute -right-1 top-0 h-16 w-16 rotate-45 rounded-xl border border-current/10" />
           <div className="relative flex items-center gap-3">
@@ -227,6 +227,8 @@ export function SeasonalSidebarSkin({ children, username }: { children: React.Re
           background-size: 22px 22px, 54px 54px; opacity: .055;
         }
         .seasonal-sidebar nav a { color: var(--sidebar-ink) !important; }
+        .seasonal-sidebar nav summary { color: rgba(255,255,255,.72) !important; }
+        .seasonal-sidebar nav summary:hover { color: #fff !important; }
         .seasonal-sidebar nav a:hover { background: rgba(255,255,255,.12) !important; color: #fff !important; }
         .seasonal-sidebar nav a.bg-primary\\/10 { background: rgba(255,255,255,.2) !important; color: #fff !important; box-shadow: inset 3px 0 rgba(255,255,255,.8); }
         .seasonal-sidebar nav p { color: rgba(255,255,255,.58) !important; }
