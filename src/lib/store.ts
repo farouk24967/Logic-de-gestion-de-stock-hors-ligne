@@ -654,7 +654,7 @@ function hydrateUserData(rawData: Partial<UserData> | null): UserData {
   const target = data as unknown as Record<string, unknown>
   const defaults = EMPTY_DATA as unknown as Record<string, unknown>
   for (const key of Object.keys(EMPTY_DATA)) {
-    if (!rawData || (rawData as Record<string, unknown>)[key] === undefined) {
+    if (!rawData || (rawData as unknown as Record<string, unknown>)[key] === undefined) {
       target[key] = freshCopy(defaults[key])
     }
   }
