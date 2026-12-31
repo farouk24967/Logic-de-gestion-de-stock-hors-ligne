@@ -57,7 +57,7 @@ export const DEFAULT_REMOTE_UI_CONFIG: RemoteUiConfig = {
   },
 }
 
-const THEMES: SeasonalTheme[] = ["emerald", "midnight", "sand", "blue", "neutral"]
+const THEMES: SeasonalTheme[] = ["emerald", "midnight", "sand", "blue", "rose", "teal", "violet", "gold", "terracotta", "sky", "burgundy", "neutral"]
 const ICONS: SeasonalIcon[] = ["moon", "star", "sparkles", "sunrise", "calendar", "gift"]
 const SLOTS: SeasonalSlot[] = ["top", "content"]
 const SAFE_HREFS = new Set(["/", "/pos/", "/products/", "/customers/", "/analytics/", "/calendrier/", "/sauvegarde/"])
