@@ -78,7 +78,7 @@ export default function CustomersPage() {
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-3xl font-bold tracking-tight">Clients</h2>
+          <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold tracking-tight">Clients</h2>
           <p className="text-muted-foreground mt-1">Vos clients fidèles, leurs achats et leurs cartes de fidélité.</p>
         </div>
         <Button onClick={openAdd} className="gap-2"><Plus size={16} />Nouveau client</Button>
