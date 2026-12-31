@@ -133,6 +133,7 @@ export type Sale = {
   items: { productId: number; name: string; price: number; quantity: number }[]
   total: number; discount: number; paymentMethod: string
   date: string; customerId?: number; couponId?: number
+  loyaltyReward?: { id: string; label: string; pointsSpent: number; discountAmount: number }
 }
 
 export type InventoryMovement = {
