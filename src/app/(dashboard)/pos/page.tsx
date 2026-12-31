@@ -396,7 +396,7 @@ export default function POSPage() {
       <div className="flex-1 flex flex-col gap-4 min-w-0">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-3xl font-bold tracking-tight">Point de Vente</h2>
+            <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold tracking-tight">Point de Vente</h2>
             <p className="text-muted-foreground text-sm mt-0.5">
               Sélectionnez des produits pour les ajouter au panier
             </p>
