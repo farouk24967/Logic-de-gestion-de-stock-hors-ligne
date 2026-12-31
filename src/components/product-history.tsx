@@ -18,7 +18,7 @@ const nowMs = () => Date.now()
 
 /** Fiche complète d'un produit : toutes ses informations, ses statistiques et l'historique de ses ventes et mouvements de stock. */
 export function ProductHistory({ product, onClose }: { product: Product | null; onClose: () => void }) {
-  const { sales, customers, inventory } = useData()
+  const { sales, customers, inventory, suppliers } = useData()
 
   const data = useMemo(() => {
     if (!product) return null
@@ -34,8 +34,14 @@ export function ProductHistory({ product, onClose }: { product: Product | null; 
     const moves = inventory.filter((m) => m.productId === product.id).sort((a, b) => b.date.localeCompare(a.date))
     const since = nowMs() - 30 * 86400000
     const units30 = lines.filter((l) => new Date(l.date).getTime() >= since).reduce((t, l) => t + l.qty, 0)
-    return { lines, units, revenue, profit, moves, units30, avg: units ? revenue / units : 0 }
-  }, [product, sales, customers, inventory])
+    const buys = [
+      ...(product.purchases ?? []).map((b) => ({ key: `p${b.id}`, date: b.date, qty: b.qty, unitCost: b.unitCost as number | undefined, supplier: suppliers.find((s) => s.id === b.supplierId)?.name ?? "", note: b.note })),
+      ...moves.filter((m) => m.type === "in").map((m) => ({ key: `m${m.id}`, date: m.date, qty: m.quantity, unitCost: undefined as number | undefined, supplier: "", note: m.reason })),
+    ].sort((a, b) => b.date.localeCompare(a.date))
+    const bought = buys.reduce((t, b) => t + b.qty, 0)
+    const boughtCost = buys.reduce((t, b) => t + b.qty * (b.unitCost ?? 0), 0)
+    return { lines, units, revenue, profit, moves, units30, avg: units ? revenue / units : 0, buys, bought, boughtCost }
+  }, [product, sales, customers, inventory, suppliers])
 
   if (!product || !data) return null
   const def = kindDef(product.kind)
@@ -112,7 +118,24 @@ export function ProductHistory({ product, onClose }: { product: Product | null; 
           </div>
         )}
 
-        <p className="font-medium mt-4">Mouvements de stock ({data.moves.length})</p>
+        <p className="font-medium mt-4">Historique des achats et entrées de stock ({data.buys.length})</p>
+        {data.buys.length === 0 ? <p className="text-sm text-muted-foreground">Aucun achat enregistré pour ce produit.</p> : (
+          <>
+            <p className="text-xs text-muted-foreground">{data.bought} unité(s) entrée(s){data.boughtCost > 0 ? ` · ${formatMoney(data.boughtCost, 0)} d'achats` : ""}</p>
+            <div className="overflow-x-auto rounded-lg border">
+              <table className="w-full text-sm">
+                <thead className="bg-muted/40 text-xs text-muted-foreground"><tr><th className="p-2 text-left">Date</th><th className="p-2 text-right">Qté</th><th className="p-2 text-right">Coût unitaire</th><th className="p-2 text-left">Fournisseur</th><th className="p-2 text-left">Note</th></tr></thead>
+                <tbody>
+                  {data.buys.map((b) => (
+                    <tr key={b.key} className="border-t"><td className="p-2">{fmtDate(b.date)}</td><td className="p-2 text-right font-medium text-green-600">+{b.qty}</td><td className="p-2 text-right">{b.unitCost ? formatMoney(b.unitCost, 0) : "—"}</td><td className="p-2">{b.supplier || "—"}</td><td className="p-2 text-muted-foreground">{b.note}</td></tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+
+        <p className="font-medium mt-4">Tous les mouvements de stock ({data.moves.length})</p>
         {data.moves.length === 0 ? <p className="text-sm text-muted-foreground">Aucun mouvement enregistré.</p> : (
           <div className="overflow-x-auto rounded-lg border">
             <table className="w-full text-sm">

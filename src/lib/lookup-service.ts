@@ -3,6 +3,7 @@
 // Pour ajouter une source : écrire un objet LookupSource et l'ajouter à SOURCES (ou appeler registerSource).
 
 import { normalizeBarcode, type NormalizedCode } from "./barcode"
+import { consumeQuota, quotaStatus } from "./scan-quota"
 import { classify, cleanCategory, cleanSpecs, parseGoogleBooks, parseOpenLibrary, parseUpcItemDb, type SmartInfoBase, type SourceHint } from "./smartsources"
 
 export type SmartInfo = SmartInfoBase
@@ -12,8 +13,9 @@ export type SourceReport = { id: string; name: string; status: LookupStatus; ms:
 
 export type LookupResult = {
   /** found : produit reconnu · notfound : les bases répondent mais ne le connaissent pas · offline : pas d'Internet ·
-   *  error : aucune base n'a pu répondre (réseau, délai, limite) · invalid : ce n'est pas un code-barres. */
-  status: "found" | "notfound" | "offline" | "error" | "invalid"
+   *  error : aucune base n'a pu répondre (réseau, délai, limite) · invalid : ce n'est pas un code-barres ·
+   *  quota : limite hebdomadaire de recherches externes atteinte. */
+  status: "found" | "notfound" | "offline" | "error" | "invalid" | "quota"
   barcode: NormalizedCode | null
   info?: SmartInfo
   reports: SourceReport[]
@@ -193,7 +195,7 @@ export function clearLookupCache() { try { localStorage.removeItem(CACHE_KEY) } 
 
 // ── Orchestrateur ────────────────────────────────────────────────────────────
 
-export type LookupOptions = { signal?: AbortSignal; perSourceMs?: number; totalMs?: number; sources?: LookupSource[]; useCache?: boolean }
+export type LookupOptions = { /** Compte la recherche dans la limite hebdomadaire (scan intelligent). */ quota?: boolean; signal?: AbortSignal; perSourceMs?: number; totalMs?: number; sources?: LookupSource[]; useCache?: boolean }
 
 /** Cherche un produit dans les bases externes. Ne lance jamais d'erreur : tout échec est décrit dans le résultat. */
 export async function lookupProduct(input: string, opts: LookupOptions = {}): Promise<LookupResult> {
@@ -205,6 +207,7 @@ export async function lookupProduct(input: string, opts: LookupOptions = {}): Pr
   const online = typeof navigator === "undefined" || navigator.onLine !== false
   if (!online) return { status: "offline", barcode, reports: [] }
   if (cached && !cached.info) return { status: "notfound", barcode, reports: [], fromCache: true }
+  if (opts.quota && quotaStatus().left <= 0) return { status: "quota", barcode, reports: [] }
 
   const all = (opts.sources ?? SOURCES).filter((s) => s.supports(barcode))
   const reports: SourceReport[] = []
@@ -234,10 +237,13 @@ export async function lookupProduct(input: string, opts: LookupOptions = {}): Pr
     if (hit) {
       const info = { ...hit.info, barcode: barcode.code }
       if (useCache) cachePut(barcode.code, info)
+      if (opts.quota) consumeQuota()
       return { status: "found", barcode, info, reports }
     }
   }
 
+  const answeredAny = reports.some((r) => r.status === "found" || r.status === "notfound")
+  if (opts.quota && answeredAny) consumeQuota()
   const answered = reports.filter((r) => r.status === "notfound").length
   const failed = reports.filter((r) => r.status !== "notfound" && r.status !== "skipped").length
   if (answered === 0) return { status: "error", barcode, reports, partial: true }

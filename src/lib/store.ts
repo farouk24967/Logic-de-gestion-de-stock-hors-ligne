@@ -92,7 +92,11 @@ export type Product = {
   kind?: ProductKind; attrs?: Record<string, string>
   /** Fournisseur habituel et référence fabricant (optionnels). */
   supplierId?: number; reference?: string
+  /** Journal des achats (entrées de stock avec leur coût), propre au produit : n'alimente pas les statistiques. */
+  purchases?: PurchaseEntry[]
 }
+
+export type PurchaseEntry = { id: number; date: string; qty: number; unitCost: number; supplierId?: number; note: string }
 
 /** Mouvement de crédit/dette : montant > 0 = on augmente ce qui est dû, < 0 = paiement reçu/effectué */
 export type LedgerEntry = { id: number; date: string; amount: number; note: string }
@@ -102,6 +106,8 @@ export type Customer = {
   id: number; name: string; email: string; phone: string; address: string
   points: number; orders: number; lastPurchase: string; spent: number
   notes: string
+  /** Carte de fidélité : numéro (8 chiffres), date de naissance (AAAA-MM-JJ), date d'inscription (ISO) */
+  cardNo?: string; birthday?: string; since?: string
   /** Crédit client : ce que le client nous doit */
   balance?: number; ledger?: LedgerEntry[]
 }
