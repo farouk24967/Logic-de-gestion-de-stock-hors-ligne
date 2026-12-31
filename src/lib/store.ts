@@ -48,9 +48,10 @@ function removeFromBoth(key: string) {
   }
 }
 
-function autoBackup(userId: string, data: UserData) {
+function autoBackup(userId: string, serialized: string | null) {
+  if (!serialized) return
   try {
-    localStorage.setItem(`backup_app_data_${userId}`, JSON.stringify(data))
+    localStorage.setItem(`backup_app_data_${userId}`, serialized)
     localStorage.setItem("backup_timestamp", Date.now().toString())
   } catch {}
 }
@@ -432,8 +433,8 @@ async function loadUserDataFromStorage(userId: string): Promise<UserData | null>
  */
 async function saveUserDataToStorage(userId: string, data: UserData) {
   // 1. Sauvegarder localement (IndexedDB + localStorage)
-  await localdbSave(userId, data)
-  autoBackup(userId, data)
+  const serialized = await localdbSave(userId, data)
+  autoBackup(userId, serialized)
 
   // 2. Si en ligne → Supabase immédiatement
   if (isSupabaseConfigured && typeof navigator !== "undefined" && navigator.onLine) {
