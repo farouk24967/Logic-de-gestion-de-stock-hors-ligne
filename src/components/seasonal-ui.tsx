@@ -58,7 +58,7 @@ function ComponentView({ component, onDismiss }: { component: RemoteUiComponent;
   const theme = themeClasses[component.theme]
   if (component.type === "banner") {
     return (
-      <section className={`group relative isolate overflow-hidden rounded-2xl border shadow-lg shadow-black/5 ${theme}`} aria-label={component.eyebrow ?? component.title}>
+      <section className={`seasonal-banner seasonal-banner-${component.id} group relative isolate overflow-hidden rounded-2xl border shadow-lg shadow-black/5 ${theme}`} aria-label={component.eyebrow ?? component.title}>
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-[0.13] [background-image:radial-gradient(circle_at_1px_1px,currentColor_1px,transparent_0)] [background-size:18px_18px]" />
         <div aria-hidden="true" className={`pointer-events-none absolute -right-14 -top-24 h-64 w-64 rounded-full border ${accentClasses[component.theme]} opacity-25`} />
         <div aria-hidden="true" className={`pointer-events-none absolute -right-2 -top-16 h-44 w-44 rounded-full border ${accentClasses[component.theme]} opacity-20`} />
@@ -236,6 +236,19 @@ export function SeasonalSidebarSkin({ children, username }: { children: React.Re
         .seasonal-isra { background: radial-gradient(ellipse at 90% 0%,#34518f 0%,transparent 48%),linear-gradient(160deg,#111b3c,#202e61 58%,#111a38); }
         .seasonal-shaban { background: radial-gradient(ellipse at 90% 0%,#267c87 0%,transparent 48%),linear-gradient(160deg,#092f3a,#10515b 58%,#092e3b); }
         .seasonal-new-year { background: radial-gradient(ellipse at 90% 0%,#376a9a 0%,transparent 48%),linear-gradient(160deg,#12243e,#23466d 58%,#12233e); }
+        .seasonal-banner::after { content:""; position:absolute; pointer-events:none; right:1.5rem; top:50%; width:7rem; height:7rem; transform:translateY(-50%); border:1px solid currentColor; border-radius:50%; opacity:.12; box-shadow:0 0 0 14px rgba(255,255,255,.025),0 0 0 28px rgba(255,255,255,.02); }
+        .seasonal-banner-ramadan::after { content:"☾"; display:grid; place-items:center; border:0; font:8rem/1 Georgia,serif; color:#d1fae5; opacity:.28; }
+        .seasonal-banner-ramadan-last-ten::after { content:"✦"; display:grid; place-items:center; border:0; font:7rem/1 Georgia,serif; color:#e0e7ff; opacity:.28; }
+        .seasonal-banner-eid-fitr::after { content:"✧"; display:grid; place-items:center; border:0; font:8rem/1 Georgia,serif; color:#fde68a; opacity:.35; }
+        .seasonal-banner-dhul-hijjah::after { content:"◇"; display:grid; place-items:center; font:7rem/1 Georgia,serif; color:#99f6e4; opacity:.3; }
+        .seasonal-banner-arafah::after { content:"△"; display:grid; place-items:center; font:7rem/1 Georgia,serif; color:#bae6fd; opacity:.3; }
+        .seasonal-banner-eid-adha::after { content:"✺"; display:grid; place-items:center; border:0; font:7rem/1 Georgia,serif; color:#fed7aa; opacity:.3; }
+        .seasonal-banner-hijri-new-year::after { content:"☾"; display:grid; place-items:center; border:0; font:8rem/1 Georgia,serif; color:#fbcfe8; opacity:.3; }
+        .seasonal-banner-ashura::after { content:"✧"; display:grid; place-items:center; border:0; font:7rem/1 Georgia,serif; color:#fecdd3; opacity:.28; }
+        .seasonal-banner-mawlid::after { content:"۞"; display:grid; place-items:center; border:0; font:7rem/1 Georgia,serif; color:#e9d5ff; opacity:.3; }
+        .seasonal-banner-isra-miraj::after { content:"☾"; display:grid; place-items:center; border:0; font:8rem/1 Georgia,serif; color:#c7d2fe; opacity:.28; }
+        .seasonal-banner-mid-shaban::after { content:"✦"; display:grid; place-items:center; border:0; font:7rem/1 Georgia,serif; color:#a5f3fc; opacity:.28; }
+        .seasonal-banner-new-year::after { content:"✧"; display:grid; place-items:center; border:0; font:7rem/1 Georgia,serif; color:#bfdbfe; opacity:.3; }
         .seasonal-sidebar::after { position:absolute; z-index:0; right:-.35rem; top:8rem; pointer-events:none; font-size:8rem; line-height:1; opacity:.075; font-family:Georgia,serif; transform:rotate(-12deg); }
         .seasonal-ramadan::after { content:"☾"; color:#d9f99d; font-size:11rem; right:.4rem; top:5.5rem; }
         .seasonal-last-ten::after { content:"✦"; color:#ddd6fe; font-size:10rem; right:1rem; top:6rem; }
