@@ -28,6 +28,9 @@ export function isValidEAN13(code: string): boolean {
 
 export function productToQRData(product: Product): string {
   return JSON.stringify({
+    format: "inventra-product",
+    version: 1,
+    productId: product.id,
     name: product.name,
     sku: product.sku,
     barcode: product.barcode,

@@ -30,7 +30,10 @@ function Field({ label, hint, children, wide }: { label: string; hint?: string; 
 }
 
 export default function CustomersPage() {
-  const { customers, addCustomer, updateCustomer, deleteCustomer } = useData()
+  const customers = useData((s) => s.customers)
+  const addCustomer = useData((s) => s.addCustomer)
+  const updateCustomer = useData((s) => s.updateCustomer)
+  const deleteCustomer = useData((s) => s.deleteCustomer)
   const [search, setSearch] = useState("")
   const [editing, setEditing] = useState<Customer | null>(null)
   const [isNew, setIsNew] = useState(false)
@@ -53,8 +56,8 @@ export default function CustomersPage() {
   const stats = useMemo(() => {
     const now = new Date()
     const active = customers.filter((c) => { if (!c.lastPurchase) return false; const d = new Date(c.lastPurchase); return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear() }).length
-    const gold = customers.filter((c) => ["or", "platine"].includes(tierOf(c.points).id)).length
-    return { active, gold, points: customers.reduce((s, c) => s + c.points, 0) }
+    const gold = customers.filter((c) => ["or", "platine"].includes(tierOf(Number(c.points) || 0).id)).length
+    return { active, gold, points: customers.reduce((s, c) => s + (Number(c.points) || 0), 0) }
   }, [customers])
 
   const openAdd = () => { setEditing(emptyCustomer(Date.now(), newCardNo(customers))); setIsNew(true); setWelcome(true); setError(""); }
@@ -75,7 +78,7 @@ export default function CustomersPage() {
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-3xl font-bold tracking-tight">Clients</h2>
+          <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold tracking-tight">Clients</h2>
           <p className="text-muted-foreground mt-1">Vos clients fidèles, leurs achats et leurs cartes de fidélité.</p>
         </div>
         <Button onClick={openAdd} className="gap-2"><Plus size={16} />Nouveau client</Button>
@@ -114,7 +117,8 @@ export default function CustomersPage() {
                 <th className="px-5 py-3 font-medium text-right">Actions</th></tr></thead>
               <tbody className="divide-y divide-border/50">
                 {filtered.map((c) => {
-                  const t = tierOf(c.points)
+                  const points = Number(c.points) || 0
+                  const t = tierOf(points)
                   return (
                     <tr key={c.id} className="hover:bg-muted/30 transition-colors">
                       <td className="px-5 py-3.5">
@@ -125,7 +129,7 @@ export default function CustomersPage() {
                       </td>
                       <td className="px-5 py-3.5 text-muted-foreground hidden md:table-cell">{c.phone ? <span className="inline-flex items-center gap-1.5"><Phone className="h-3 w-3" />{c.phone}</span> : "—"}</td>
                       <td className="px-5 py-3.5"><span className="inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold text-white" style={{ background: `linear-gradient(135deg, ${t.from}, ${t.to})` }}>{t.label}</span></td>
-                      <td className="px-5 py-3.5 text-right font-semibold tabular-nums">{c.points.toLocaleString("fr-FR")}</td>
+                      <td className="px-5 py-3.5 text-right font-semibold tabular-nums">{points.toLocaleString("fr-FR")}</td>
                       <td className="px-5 py-3.5 text-right tabular-nums hidden sm:table-cell">{c.orders}</td>
                       <td className="px-5 py-3.5 text-right font-semibold tabular-nums hidden sm:table-cell">{formatMoney(c.spent, 0)}</td>
                       <td className="px-5 py-3.5"><div className="flex items-center justify-end gap-0.5">

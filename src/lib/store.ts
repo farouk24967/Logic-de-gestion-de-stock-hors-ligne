@@ -48,9 +48,10 @@ function removeFromBoth(key: string) {
   }
 }
 
-function autoBackup(userId: string, data: UserData) {
+function autoBackup(userId: string, serialized: string | null) {
+  if (!serialized) return
   try {
-    localStorage.setItem(`backup_app_data_${userId}`, JSON.stringify(data))
+    localStorage.setItem(`backup_app_data_${userId}`, serialized)
     localStorage.setItem("backup_timestamp", Date.now().toString())
   } catch {}
 }
@@ -432,8 +433,8 @@ async function loadUserDataFromStorage(userId: string): Promise<UserData | null>
  */
 async function saveUserDataToStorage(userId: string, data: UserData) {
   // 1. Sauvegarder localement (IndexedDB + localStorage)
-  await localdbSave(userId, data)
-  autoBackup(userId, data)
+  const serialized = await localdbSave(userId, data)
+  autoBackup(userId, serialized)
 
   // 2. Si en ligne → Supabase immédiatement
   if (isSupabaseConfigured && typeof navigator !== "undefined" && navigator.onLine) {
@@ -478,7 +479,9 @@ function mergeUserData(local: UserData, remote: UserData): UserData {
   if (!local) return remote;
   if (!remote) return local;
 
-  const merged = JSON.parse(JSON.stringify(local)) as UserData;
+  // Les tableaux sont reconstruits ci-dessous par mergeArray : cloner tout l'historique
+  // en JSON ici était coûteux pour les boutiques contenant des milliers de ventes.
+  const merged = { ...local } as UserData;
   merged.lastSync = Date.now();
 
   const allDeleted = [...(local.deletedItems || []), ...(remote.deletedItems || [])];
@@ -624,8 +627,8 @@ let writeQueue: Promise<void> = Promise.resolve()
 
 function withSync(userId: string, mutate: (data: UserData) => void): Promise<void> {
   const run = async () => {
-    const rawData = await loadUserDataFromStorage(userId) || JSON.parse(JSON.stringify(EMPTY_DATA))
-    const data = { ...JSON.parse(JSON.stringify(EMPTY_DATA)), ...rawData }
+    const rawData = await loadUserDataFromStorage(userId)
+    const data = hydrateUserData(rawData)
     mutate(data)
     await saveUserDataToStorage(userId, data)
   }
@@ -641,6 +644,45 @@ export type SectionChoice = "keep" | "replace" | "clear"
 
 function freshCopy(v: unknown): unknown {
   return v === undefined ? undefined : JSON.parse(JSON.stringify(v))
+}
+
+/**
+ * Complète les anciennes sauvegardes sans recopier en JSON les grosses listes
+ * déjà lues depuis IndexedDB/localStorage (la lecture fournit déjà un objet isolé).
+ */
+function hydrateUserData(rawData: Partial<UserData> | null): UserData {
+  const data = { ...EMPTY_DATA, ...(rawData || {}) } as UserData
+  const target = data as unknown as Record<string, unknown>
+  const defaults = EMPTY_DATA as unknown as Record<string, unknown>
+  for (const key of Object.keys(EMPTY_DATA)) {
+    if (!rawData || (rawData as unknown as Record<string, unknown>)[key] === undefined) {
+      target[key] = freshCopy(defaults[key])
+    }
+  }
+
+  // Les anciennes sauvegardes peuvent ne pas contenir les champs ajoutés
+  // plus tard au profil client. On complète chaque fiche sans supprimer
+  // les propriétés historiques ou les champs personnalisés.
+  if (!Array.isArray(data.customers)) data.customers = []
+  data.customers = data.customers.filter((customer) => customer && typeof customer === "object").map((customer) => ({
+    ...customer,
+    id: Number.isFinite(Number(customer.id)) ? Number(customer.id) : 0,
+    name: typeof customer.name === "string" ? customer.name : "",
+    email: typeof customer.email === "string" ? customer.email : "",
+    phone: typeof customer.phone === "string" ? customer.phone : "",
+    address: typeof customer.address === "string" ? customer.address : "",
+    notes: typeof customer.notes === "string" ? customer.notes : "",
+    points: Number.isFinite(Number(customer.points)) ? Number(customer.points) : 0,
+    orders: Number.isFinite(Number(customer.orders)) ? Number(customer.orders) : 0,
+    lastPurchase: typeof customer.lastPurchase === "string" ? customer.lastPurchase : "",
+    spent: Number.isFinite(Number(customer.spent)) ? Number(customer.spent) : 0,
+    cardNo: typeof customer.cardNo === "string" ? customer.cardNo : undefined,
+    birthday: typeof customer.birthday === "string" ? customer.birthday : "",
+    since: typeof customer.since === "string" ? customer.since : "",
+    balance: Number.isFinite(Number(customer.balance)) ? Number(customer.balance) : 0,
+    ledger: Array.isArray(customer.ledger) ? customer.ledger : [],
+  }))
+  return data
 }
 
 /** Applique section par section : garder l'existant, remplacer par la sauvegarde, ou vider. */
@@ -683,7 +725,7 @@ export const useData = create<DataState>((set) => ({
     
     // Afficher les données locales immédiatement
     if (localData) {
-      const initialized = { ...JSON.parse(JSON.stringify(EMPTY_DATA)), ...localData };
+      const initialized = hydrateUserData(localData);
       set({ ...initialized });
     }
 
@@ -693,9 +735,9 @@ export const useData = create<DataState>((set) => ({
       if (remoteData) {
         const merged = localData
           ? mergeUserData(localData, remoteData)
-          : { ...JSON.parse(JSON.stringify(EMPTY_DATA)), ...remoteData };
+          : hydrateUserData(remoteData);
 
-        const initialized = { ...JSON.parse(JSON.stringify(EMPTY_DATA)), ...merged };
+        const initialized = hydrateUserData(merged);
         await localdbSave(userId, initialized);
         set({ ...initialized });
         
@@ -709,7 +751,7 @@ export const useData = create<DataState>((set) => ({
 
     // 3. Si pas de données locales → données vides
     if (!localData) {
-      const empty = JSON.parse(JSON.stringify(EMPTY_DATA));
+      const empty = hydrateUserData(null);
       await localdbSave(userId, empty);
       set({ ...empty });
     }

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import JsBarcode from "jsbarcode"
+import QRCode from "qrcode"
 import { Download, MessageCircle, Printer, Copy } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -59,6 +60,19 @@ export async function drawCard(canvas: HTMLCanvasElement, c: Customer, shop: str
   ctx.fillText(since && !Number.isNaN(since.getTime()) ? `Membre depuis ${since.toLocaleDateString("fr-FR", { month: "long", year: "numeric" })}` : tier.perk, 56, 318)
   ctx.font = "italic 400 24px system-ui, sans-serif"; ctx.fillText("Merci pour votre confiance ❤", 56, 360); ctx.globalAlpha = 1
   ctx.font = "700 34px system-ui, sans-serif"; ctx.textAlign = "right"; ctx.fillText(`${c.points.toLocaleString("fr-FR")} pts`, W - 56, 268); ctx.textAlign = "left"
+
+  // QR de fidélité : le même identifiant CL est aussi lisible par la caméra.
+  // Le code-barres historique est conservé pour les lecteurs USB/Bluetooth.
+  try {
+    const qrUrl = await QRCode.toDataURL(cardBarcode(c), { width: 180, margin: 1 })
+    const qrImage = await loadImage(qrUrl)
+    if (qrImage) {
+      const qrX = W - 56 - 120
+      const qrY = 330
+      ctx.fillStyle = "#fff"; rr(ctx, qrX - 8, qrY - 8, 136, 136, 14); ctx.fill()
+      ctx.drawImage(qrImage, qrX, qrY, 120, 120)
+    }
+  } catch { /* le code-barres reste disponible si la génération QR échoue */ }
 
   // numéro + code-barres
   ctx.font = "600 40px ui-monospace, monospace"; ctx.fillText(formatCardNo(cardNumber(c)), 56, H - 90)

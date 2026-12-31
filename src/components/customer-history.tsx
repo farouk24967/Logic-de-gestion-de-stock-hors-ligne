@@ -28,8 +28,9 @@ export function CustomerHistory({ customer, onClose, onCard }: { customer: Custo
   }, [customer, sales])
 
   if (!customer || !d) return null
-  const tier = tierOf(customer.points)
-  const nxt = nextTier(customer.points)
+  const points = Number(customer.points) || 0
+  const tier = tierOf(points)
+  const nxt = nextTier(points)
   const ledger = [...(customer.ledger ?? [])].sort((a, b) => b.date.localeCompare(a.date))
 
   const exportCsv = () => {
@@ -55,7 +56,7 @@ export function CustomerHistory({ customer, onClose, onCard }: { customer: Custo
           </div>
           <div className="text-right">
             <p className="text-sm font-semibold">★ {tier.label}</p>
-            <p className="text-2xl font-bold">{customer.points.toLocaleString("fr-FR")} pts</p>
+            <p className="text-2xl font-bold">{points.toLocaleString("fr-FR")} pts</p>
             {nxt && <p className="text-xs opacity-90">Encore {nxt.missing.toLocaleString("fr-FR")} pts pour {nxt.tier.label}</p>}
           </div>
         </div>

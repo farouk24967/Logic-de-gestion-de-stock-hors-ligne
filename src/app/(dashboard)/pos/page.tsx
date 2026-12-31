@@ -7,7 +7,7 @@ import { ShoppingCart, Plus, Minus, Trash2, CreditCard, Banknote, Smartphone, Se
 import { Input } from "@/components/ui/input"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { lookupBarcode, displayName, contribuerCatalogue } from "@/lib/smartscan"
-import { useData, useAuth, Product } from "@/lib/store"
+import { useData, useAuth, Product, type Coupon } from "@/lib/store"
 import { CameraScanner } from "@/components/camera-scanner"
 import { ScannerInput } from "@/components/scanner"
 import { customerByCard } from "@/lib/loyalty"
@@ -43,7 +43,14 @@ type Feedback = {
 }
 
 export default function POSPage() {
-  const { products, addSale, updateProductStock, customers, settings } = useData()
+  // Sélecteurs ciblés : les changements de l'historique des ventes ne doivent pas
+  // provoquer le rendu complet de l'écran de caisse ou de la liste clients.
+  const products = useData((s) => s.products)
+  const addSale = useData((s) => s.addSale)
+  const updateProductStock = useData((s) => s.updateProductStock)
+  const customers = useData((s) => s.customers)
+  const coupons = useData((s) => s.coupons)
+  const settings = useData((s) => s.settings)
   const [cart, setCart] = useState<CartItem[]>([])
   const cartRef = useRef<CartItem[]>([])
   const feedbackSeq = useRef(0)
@@ -51,6 +58,9 @@ export default function POSPage() {
   const [cameraOn, setCameraOn] = useState(false)
   const [search, setSearch] = useState("")
   const [discount, setDiscount] = useState(0)
+  const [couponCode, setCouponCode] = useState("")
+  const [appliedCoupon, setAppliedCoupon] = useState<Coupon | null>(null)
+  const [couponMessage, setCouponMessage] = useState("")
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash")
   const [selectedCustomerId, setSelectedCustomerId] = useState<number | undefined>(undefined)
   const [showReceipt, setShowReceipt] = useState(false)
@@ -64,7 +74,7 @@ export default function POSPage() {
     customerName?: string
     pointsEarned: number
   } | null>(null)
-  const { user } = useAuth()
+  const user = useAuth((s) => s.user)
   const [ticketUrl, setTicketUrl] = useState("")
   const [ticketBusy, setTicketBusy] = useState<"pdf" | "png" | null>(null)
   const [ticketError, setTicketError] = useState("")
@@ -237,11 +247,43 @@ export default function POSPage() {
   const overStockItems = cart.filter((i) => i.quantity > (stockById.get(i.id) ?? 0))
 
   const subtotal = cart.reduce((sum, i) => sum + i.price * i.quantity, 0)
-  const discountAmount = subtotal * (discount / 100)
-  const total = subtotal - discountAmount
+  const manualDiscountAmount = subtotal * (discount / 100)
+  const remainingAfterManual = Math.max(0, subtotal - manualDiscountAmount)
+  const couponDiscountAmount = appliedCoupon
+    ? Math.min(remainingAfterManual, appliedCoupon.type === "percentage"
+      ? remainingAfterManual * (appliedCoupon.discount / 100)
+      : appliedCoupon.discount)
+    : 0
+  const discountAmount = manualDiscountAmount + couponDiscountAmount
+  const total = Math.max(0, subtotal - discountAmount)
+  const effectiveDiscount = subtotal > 0 ? (discountAmount / subtotal) * 100 : 0
+
+  const applyCoupon = () => {
+    const code = couponCode.trim().toUpperCase()
+    const coupon = coupons.find((item) => item.code.trim().toUpperCase() === code)
+    if (!code) { setCouponMessage("Saisissez un code promo."); return }
+    if (!coupon || !coupon.active) { setAppliedCoupon(null); setCouponMessage("Code promo invalide ou inactif."); return }
+    if (coupon.usageLimit > 0 && coupon.usedCount >= coupon.usageLimit) { setAppliedCoupon(null); setCouponMessage("Ce coupon a atteint sa limite d'utilisation."); return }
+    if (subtotal < coupon.minAmount) { setAppliedCoupon(null); setCouponMessage("Achat minimum : " + fmtDZD(coupon.minAmount) + "."); return }
+    setAppliedCoupon(coupon)
+    setCouponMessage("Coupon " + coupon.code + " appliqué.")
+  }
 
   const completeSale = () => {
     if (cart.length === 0) return
+
+    // Le coupon est revalidé au paiement : le panier ou sa limite d'utilisation
+    // peuvent avoir changé depuis son application.
+    if (appliedCoupon) {
+      const latestCoupon = useData.getState().coupons.find((item) => item.id === appliedCoupon.id)
+      if (!latestCoupon || !latestCoupon.active ||
+          (latestCoupon.usageLimit > 0 && latestCoupon.usedCount >= latestCoupon.usageLimit) ||
+          subtotal < latestCoupon.minAmount) {
+        setAppliedCoupon(null)
+        setCouponMessage("Le coupon n'est plus valide pour ce panier. Vérifiez le code et les conditions.")
+        return
+      }
+    }
 
     // Dernier contrôle avec le stock du moment (il a pu changer depuis l'ajout au panier).
     const stockNow = useData.getState().products
@@ -260,10 +302,11 @@ export default function POSPage() {
         quantity: i.quantity,
       })),
       total,
-      discount,
+      discount: effectiveDiscount,
       paymentMethod,
       date: new Date().toISOString(),
       customerId: selectedCustomerId,
+      couponId: appliedCoupon?.id,
     }
 
     addSale(sale)
@@ -294,7 +337,7 @@ export default function POSPage() {
       date: sale.date,
       items: [...cart],
       total,
-      discount,
+      discount: effectiveDiscount,
       paymentMethod,
       customerName: soldCustomer?.name,
       pointsEarned: soldCustomer ? Math.floor(total / 100) : 0,
@@ -302,6 +345,9 @@ export default function POSPage() {
     setShowReceipt(true)
     updateCart([])
     setDiscount(0)
+    setCouponCode("")
+    setAppliedCoupon(null)
+    setCouponMessage("")
     setSelectedCustomerId(undefined)
   }
 
@@ -350,7 +396,7 @@ export default function POSPage() {
       <div className="flex-1 flex flex-col gap-4 min-w-0">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-3xl font-bold tracking-tight">Point de Vente</h2>
+            <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold tracking-tight">Point de Vente</h2>
             <p className="text-muted-foreground text-sm mt-0.5">
               Sélectionnez des produits pour les ajouter au panier
             </p>
@@ -587,6 +633,16 @@ export default function POSPage() {
             <div className="flex justify-between text-sm">
               <span className="text-muted-foreground">Sous-total</span>
               <span className="font-medium">{fmtDZD(subtotal)}</span>
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-2">
+                <Input value={couponCode} onChange={(e) => setCouponCode(e.target.value.toUpperCase())} placeholder="Code promo" aria-label="Code promo" />
+                <Button type="button" variant="outline" size="sm" onClick={applyCoupon}>Appliquer</Button>
+                {appliedCoupon && <Button type="button" variant="ghost" size="sm" onClick={() => { setAppliedCoupon(null); setCouponMessage(""); }}>Retirer</Button>}
+              </div>
+              {couponMessage && <p className={`text-xs ${appliedCoupon ? "text-green-600" : "text-amber-600"}`}>{couponMessage}</p>}
+              {appliedCoupon && <p className="text-xs text-muted-foreground">{appliedCoupon.type === "percentage" ? appliedCoupon.discount + "%" : fmtDZD(appliedCoupon.discount)} de réduction · {fmtDZD(couponDiscountAmount)}</p>}
             </div>
 
             <div className="flex items-center gap-2">
