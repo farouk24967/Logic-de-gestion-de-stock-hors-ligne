@@ -15,7 +15,7 @@ export type SeasonalIcon = "moon" | "star" | "sparkles" | "sunrise" | "calendar"
 
 type ComponentBase = { id: string; slot: SeasonalSlot; theme: SeasonalTheme }
 export type RemoteUiComponent =
-  | (ComponentBase & { type: "banner"; title: string; subtitle: string; eyebrow?: string; icon?: SeasonalIcon; ctaLabel?: string; ctaHref?: string; imageUrl?: string; imageCredit?: string })
+  | (ComponentBase & { type: "banner"; title: string; subtitle: string; eyebrow?: string; icon?: SeasonalIcon; ctaLabel?: string; ctaHref?: string; imageUrl?: string; imageCredit?: string; imageSourceUrl?: string })
   | (ComponentBase & { type: "card"; title: string; body: string; icon?: SeasonalIcon })
   | (ComponentBase & { type: "carousel"; title?: string; items: { title: string; body: string }[] })
   | (ComponentBase & { type: "button"; label: string; href: string })
@@ -37,6 +37,11 @@ const banner = (
   id, type: "banner", slot: "top", title, subtitle, theme, eyebrow, icon,
   imageUrl: imageUrl ?? "https://upload.wikimedia.org/wikipedia/commons/thumb/7/79/Fanous_Ramadan.jpg/1280px-Fanous_Ramadan.jpg",
   imageCredit: imageCredit ?? "Ibrahim.ID / Wikimedia Commons — CC BY-SA 3.0",
+  imageSourceUrl: imageUrl?.includes("Le_M%C3%A9morial")
+    ? "https://commons.wikimedia.org/wiki/File:Le_M%C3%A9morial_du_Martyr_(16464932931).jpg"
+    : imageUrl?.includes("Algerian_flag_wavy")
+      ? "https://commons.wikimedia.org/wiki/File:Algerian_flag_wavy.jpg"
+      : "https://commons.wikimedia.org/wiki/File:Fanous_Ramadan.jpg",
 })
 
 export const DEFAULT_REMOTE_UI_CONFIG: RemoteUiConfig = {
@@ -101,7 +106,13 @@ function parseComponent(value: unknown): RemoteUiComponent | null {
       const parsedImageUrl = new URL(rawImageUrl)
       if (parsedImageUrl.protocol === "https:" && ["upload.wikimedia.org", "thumb.wikimedia.org"].includes(parsedImageUrl.hostname)) imageUrl = parsedImageUrl.toString()
     } catch {}
-    return { id, type: "banner", slot, theme, title, subtitle, eyebrow: shortText(v.eyebrow, 40) ?? undefined, icon, ctaLabel: shortText(v.ctaLabel, 40) ?? undefined, ctaHref: href, imageUrl, imageCredit: shortText(v.imageCredit, 100) ?? undefined }
+    const rawSourceUrl = typeof v.imageSourceUrl === "string" ? v.imageSourceUrl : ""
+    let imageSourceUrl: string | undefined
+    try {
+      const parsedSourceUrl = new URL(rawSourceUrl)
+      if (parsedSourceUrl.protocol === "https:" && parsedSourceUrl.hostname === "commons.wikimedia.org") imageSourceUrl = parsedSourceUrl.toString()
+    } catch {}
+    return { id, type: "banner", slot, theme, title, subtitle, eyebrow: shortText(v.eyebrow, 40) ?? undefined, icon, ctaLabel: shortText(v.ctaLabel, 40) ?? undefined, ctaHref: href, imageUrl, imageCredit: shortText(v.imageCredit, 100) ?? undefined, imageSourceUrl }
   }
   if (v.type === "card") {
     const title = shortText(v.title, 100), body = shortText(v.body, 220)
