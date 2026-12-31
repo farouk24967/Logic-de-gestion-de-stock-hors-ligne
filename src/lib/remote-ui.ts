@@ -15,7 +15,7 @@ export type SeasonalIcon = "moon" | "star" | "sparkles" | "sunrise" | "calendar"
 
 type ComponentBase = { id: string; slot: SeasonalSlot; theme: SeasonalTheme }
 export type RemoteUiComponent =
-  | (ComponentBase & { type: "banner"; title: string; subtitle: string; eyebrow?: string; icon?: SeasonalIcon; ctaLabel?: string; ctaHref?: string })
+  | (ComponentBase & { type: "banner"; title: string; subtitle: string; eyebrow?: string; icon?: SeasonalIcon; ctaLabel?: string; ctaHref?: string; imageUrl?: string; imageCredit?: string })
   | (ComponentBase & { type: "card"; title: string; body: string; icon?: SeasonalIcon })
   | (ComponentBase & { type: "carousel"; title?: string; items: { title: string; body: string }[] })
   | (ComponentBase & { type: "button"; label: string; href: string })
@@ -34,7 +34,9 @@ const banner = (
   id: SeasonalEventId, title: string, subtitle: string, theme: SeasonalTheme,
   eyebrow: string, icon: SeasonalIcon, imageUrl?: string, imageCredit?: string,
 ): RemoteUiComponent => ({
-  id, type: "banner", slot: "top", title, subtitle, theme, eyebrow, icon, imageUrl, imageCredit,
+  id, type: "banner", slot: "top", title, subtitle, theme, eyebrow, icon,
+  imageUrl: imageUrl ?? "https://upload.wikimedia.org/wikipedia/commons/thumb/7/79/Fanous_Ramadan.jpg/1280px-Fanous_Ramadan.jpg",
+  imageCredit: imageCredit ?? "Ibrahim.ID / Wikimedia Commons — CC BY-SA 3.0",
 })
 
 export const DEFAULT_REMOTE_UI_CONFIG: RemoteUiConfig = {
