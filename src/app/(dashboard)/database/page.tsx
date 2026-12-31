@@ -12,6 +12,7 @@ import {
   Activity, Server, Hash
 } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
+import { SalesLedger } from "@/components/sales-ledger"
 
 const ENTRIES: { key: keyof ReturnType<typeof useData.getState>; label: string; icon: LucideIcon; color: string }[] = [
   { key: "products", label: "Produits", icon: Package, color: "text-blue-500" },
@@ -75,6 +76,8 @@ export default function DatabasePage() {
         </div>
       </div>
 
+
+      <SalesLedger />
 
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
         {ENTRIES.map((entry) => {

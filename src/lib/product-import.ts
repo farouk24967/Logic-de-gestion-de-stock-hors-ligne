@@ -5,6 +5,7 @@ import { kindDef } from "./product-kinds"
 import { compressImage } from "./image"
 import { PRESET_CATEGORIES, normCat } from "./smartsources"
 import type { SmartInfo } from "./lookup-service"
+import { withPurchase } from "./purchases"
 import { useData, type Product } from "./store"
 
 const norm = (s: string) => s.trim().toLowerCase()
@@ -44,12 +45,12 @@ export function productFromInfo(info: SmartInfo, v: ImportValues): Product {
   const specs = info.specs ? Object.entries(info.specs).map(([k, x]) => `${k} : ${x}`).join(" · ") : ""
   const notes = [info.brand && `Marque : ${info.brand}`, info.reference && `Référence : ${info.reference}`, info.subcategory && `Sous-catégorie : ${info.subcategory}`, info.description, specs, `Source : ${info.source}`]
     .filter(Boolean).join("\n")
-  return {
+  return withPurchase({
     id: st.getNextProductId(), name: v.name.trim(), sku: st.generateSku(category), barcode: info.barcode, category,
     cost_price: v.cost, selling_price: v.price, stock: v.stock, min_stock: 5,
     image: v.image ?? info.image, images: (v.image ?? info.image) ? [v.image ?? info.image] : [], notes, tags: [], status: "active",
     kind, attrs: Object.keys(attrs).length ? attrs : undefined, supplierId: v.supplierId, reference: info.reference,
-  }
+  }, v.stock, `Stock initial (import code-barres, ${info.source})`)
 }
 
 /** Copie l'image en local (pour l'avoir hors ligne). Si le site l'interdit ou répond trop lentement, on garde le lien. */

@@ -13,11 +13,13 @@ import { lookupProduct, sourceLicense, type LookupResult, type SmartInfo } from 
 import { decodeBarcodeFromPhoto, displayName } from "@/lib/smartscan"
 import { findLocalProduct, localizeImage, productFromInfo } from "@/lib/product-import"
 import { parseScan, playBeep } from "@/lib/scan"
+import { quotaStatus } from "@/lib/scan-quota"
 import { compressImage } from "@/lib/image"
+import { withPurchase } from "@/lib/purchases"
 
 export const NOT_FOUND_MESSAGE = "Produit non trouvé dans les bases externes. Vous pouvez créer sa fiche manuellement."
 
-type Step = "scan" | "loading" | "local" | "found" | "notfound" | "offline" | "error"
+type Step = "scan" | "loading" | "local" | "found" | "notfound" | "offline" | "error" | "quota"
 export type ManualDraft = { barcode?: string; image?: string }
 
 type Props = {
@@ -32,6 +34,11 @@ type Props = {
 }
 
 const num = (s: string) => Number(s.replace(",", ".")) || 0
+
+function QuotaLine() {
+  const q = quotaStatus()
+  return <p className="text-xs text-center text-muted-foreground" data-testid="quota-line">Reconnaissances restantes cette semaine : <strong>{q.left} / {q.limit}</strong> (remise à zéro lundi). Votre propre base reste illimitée.</p>
+}
 
 export function BarcodeRecognizer({ open, onOpenChange, request, onEdit, onManual }: Props) {
   const suppliers = useData((s) => s.suppliers)
@@ -77,14 +84,14 @@ export function BarcodeRecognizer({ open, onOpenChange, request, onEdit, onManua
     const c = new AbortController()
     ctl.current = c
     setStep("loading")
-    const r = await lookupProduct(n.raw, { signal: c.signal })
+    const r = await lookupProduct(n.raw, { signal: c.signal, quota: true })
     if (c.signal.aborted) return
     setRes(r)
     if (r.status === "found" && r.info) {
       setF({ name: displayName(r.info), cost: "", price: "", stock: "1", supplier: "" })
       setStep("found"); playBeep("ok")
     } else {
-      setStep(r.status === "notfound" ? "notfound" : r.status === "offline" ? "offline" : "error")
+      setStep(r.status === "notfound" ? "notfound" : r.status === "offline" ? "offline" : r.status === "quota" ? "quota" : "error")
       playBeep("error")
     }
   }, [])
@@ -124,7 +131,7 @@ export function BarcodeRecognizer({ open, onOpenChange, request, onEdit, onManua
     const q = Math.floor(num(addQty))
     if (q <= 0) return
     const fresh = useData.getState().products.find((p) => p.id === local.id) ?? local
-    updateProduct({ ...fresh, stock: fresh.stock + q })
+    updateProduct(withPurchase({ ...fresh, stock: fresh.stock + q }, q, "Entrée de stock (scan)"))
     const name = fresh.name
     reset()
     setDone(`+${q} en stock pour « ${name} ».`)
@@ -176,6 +183,7 @@ export function BarcodeRecognizer({ open, onOpenChange, request, onEdit, onManua
                 </form>
                 <Button className="w-full gap-2" onClick={() => setCamera(true)}><Camera size={16} />Scanner avec la caméra</Button>
                 <Button variant="outline" className="w-full gap-2" onClick={() => photoRef.current?.click()}><ImageIcon size={16} />Photo du code-barres</Button>
+                <QuotaLine />
               </>
             )}
           </div>
@@ -263,6 +271,16 @@ export function BarcodeRecognizer({ open, onOpenChange, request, onEdit, onManua
               <Button onClick={manual} className="col-span-2">Créer manuellement</Button>
               <Button variant="outline" onClick={() => code && run(code.raw)}>Réessayer</Button>
               <Button variant="ghost" onClick={reset}>Scanner un autre</Button>
+            </div>
+          </div>
+        )}
+
+        {step === "quota" && (
+          <div className="space-y-3" data-testid="result-quota">
+            <p className="text-sm flex items-start gap-2"><AlertTriangle size={18} className="mt-0.5 shrink-0" />Vous avez utilisé vos {quotaStatus().limit} reconnaissances de produits de la semaine. Elles reviennent {quotaStatus().resets}. La recherche dans votre base et la création manuelle restent disponibles.</p>
+            <div className="grid grid-cols-2 gap-2">
+              <Button onClick={manual} className="col-span-2">Créer manuellement</Button>
+              <Button variant="ghost" onClick={reset} className="col-span-2">Scanner un autre</Button>
             </div>
           </div>
         )}

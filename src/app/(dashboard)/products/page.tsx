@@ -15,6 +15,7 @@ import { compressImage } from "@/lib/image"
 import { saveFile, isNativeApp } from "@/lib/files"
 import { contribuerCatalogue } from "@/lib/smartscan"
 import { BarcodeRecognizer, type ManualDraft } from "@/components/barcode-recognizer"
+import { withPurchase } from "@/lib/purchases"
 import { useHardwareScanner } from "@/lib/use-hardware-scanner"
 import { parseScan, findProductByScan, buildProductFromScan, playBeep } from "@/lib/scan"
 import { Plus, Search, Edit3, Trash2, Package, Image, Copy, Upload, Download, X, Camera, QrCode, Printer, Download as DownloadIcon, Sparkles, Loader2, History } from "lucide-react"
@@ -31,7 +32,7 @@ function emptyProduct(id: number): Product {
 }
 
 export default function ProductsPage() {
-  const { settings, products, categories, addProduct, updateProduct, deleteProduct, generateSku, generateBarcode } = useData()
+  const { settings, products, categories, addProduct, updateProduct, deleteProduct, generateSku, generateBarcode, suppliers } = useData()
   const [search, setSearch] = useState("")
   const [editing, setEditing] = useState<Product | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
@@ -161,9 +162,9 @@ export default function ProductsPage() {
     const first = allowedKinds(settings)[0]?.kind
     const item = editing.kind || !first || first === "general" ? editing : { ...editing, kind: first }
     const exists = products.find((p) => p.id === editing.id)
-    if (exists) updateProduct(item)
+    if (exists) updateProduct(withPurchase(item, item.stock - exists.stock, "Entrée de stock (fiche produit)"))
     else {
-      addProduct(item)
+      addProduct(withPurchase(item, item.stock, "Stock initial"))
       contribuerCatalogue(editing.barcode, editing.name, editing.category)
     }
     setDialogOpen(false)
@@ -499,6 +500,14 @@ export default function ProductsPage() {
                   <div className="space-y-2">
                     <label className="text-sm font-medium">Stock</label>
                     <Input type="number" min={0} value={editing.stock} onChange={(e) => setEditing({ ...editing, stock: +e.target.value })} />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium">Fournisseur</label>
+                    <select value={editing.supplierId ?? ""} onChange={(e) => setEditing({ ...editing, supplierId: e.target.value ? Number(e.target.value) : undefined })}
+                      className="w-full h-9 px-3 text-sm rounded-md border bg-background/50 focus:outline-none focus:ring-1 focus:ring-primary">
+                      <option value="">— Aucun —</option>
+                      {suppliers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                    </select>
                   </div>
                   <div className="space-y-2">
                     <label className="text-sm font-medium">Stock minimum</label>

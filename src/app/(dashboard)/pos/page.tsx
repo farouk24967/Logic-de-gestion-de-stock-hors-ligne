@@ -10,6 +10,7 @@ import { lookupBarcode, displayName, contribuerCatalogue } from "@/lib/smartscan
 import { useData, useAuth, Product } from "@/lib/store"
 import { CameraScanner } from "@/components/camera-scanner"
 import { ScannerInput } from "@/components/scanner"
+import { customerByCard } from "@/lib/loyalty"
 import { parseScan, findProductByScan, buildProductFromScan, playBeep } from "@/lib/scan"
 import { TicketData, ticketToDataUrl, downloadTicketPDF, downloadTicketPNG, parseTicketQR, ticketNumber } from "@/lib/ticket"
 import { printInvoice } from "@/lib/invoice"
@@ -195,6 +196,12 @@ export default function POSPage() {
       } else {
         notify("unknown", `Bon n° ${bon.no} (${bon.total}) introuvable sur cette caisse. Aucun produit ajouté.`)
       }
+      return
+    }
+    const cardClient = customerByCard(useData.getState().customers, code)
+    if (cardClient) {
+      setSelectedCustomerId(cardClient.id)
+      notify("ok", `Carte de fidélité : ${cardClient.name} (${cardClient.points} pts) sélectionné(e).`)
       return
     }
     const scan = parseScan(code)
