@@ -824,7 +824,7 @@ export default function POSPage() {
                   aria-label="Montant reçu en espèces" />
                 <div className="grid grid-cols-4 gap-1">
                   {[0, 500, 1000, 2000].map((extra) => (
-                    <button key={extra} type="button" onClick={() => setAmountReceived(String(Math.ceil(total) + extra))}
+                    <button key={extra} type="button" onClick={() => setAmountReceived(String(total + extra))}
                       className="rounded-md border px-1 py-1.5 text-[11px] font-semibold hover:bg-primary/10">
                       {extra === 0 ? "Exact" : `+${extra}`}
                     </button>
