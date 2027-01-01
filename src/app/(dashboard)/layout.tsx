@@ -200,6 +200,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <NavItem href="/customers" icon={<Users size={20} />} label={t("Clients")} active={pathname === "/customers"} />
           <NavItem href="/suppliers" icon={<Truck size={20} />} label={t("Fournisseurs")} active={pathname === "/suppliers"} />
           {!blockedPaths.includes("/employees") && <NavItem href="/employees" icon={<Briefcase size={20} />} label={t("Employés")} active={pathname === "/employees"} />}
+          {role === "proprietaire" && <NavItem href="/equipe" icon={<Users size={20} />} label={t("Comptes utilisateurs")} active={pathname === "/equipe"} />}
           {featureOn(settings, "aide") && <NavItem href="/aide" icon={<LifeBuoy size={20} />} label={t("Aide & formation")} active={pathname === "/aide"} />}
           <NavItem href="/sauvegarde" icon={<HardDrive size={20} />} label={t("Sauvegarde")} active={pathname === "/sauvegarde"} />
           </NavGroup>

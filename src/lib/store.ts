@@ -3,7 +3,7 @@
 import { create } from "zustand"
 import type { ProductKind } from "./product-kinds"
 import { isSupabaseConfigured, fetchUserData, saveUserDataToSupabase } from "./supabase"
-import { knownUsername, verifyLocalLogin } from "./localauth"
+import { getLocalAccount, verifyLocalLogin } from "./localauth"
 import { localdbGet, localdbSave, localdbDelete, enqueueSyncRequest, drainSyncQueue } from "./localdb"
 
 declare global {
@@ -604,9 +604,15 @@ export const useAuth = create<AuthState>((set, get) => ({
   loading: true,
   login: async (username, password) => {
     const ok = await verifyLocalLogin(username, password)
-    const name = knownUsername(username)
-    if (!ok || !name) return "Nom d'utilisateur ou mot de passe incorrect"
-    const user: User = { id: localUserId(name), username: name, role: "proprietaire" }
+    const account = getLocalAccount(username)
+    if (!ok || !account || !account.active) return "Nom d'utilisateur ou mot de passe incorrect"
+    const user: User = {
+      id: account.ownerId,
+      username: account.u,
+      authId: account.u,
+      role: account.role,
+      isAdmin: account.role === "proprietaire",
+    }
     set({ user })
     saveCurrentUser(user)
     return true
@@ -625,8 +631,10 @@ export const useAuth = create<AuthState>((set, get) => ({
   },
   restoreSession: async () => {
     const stored = loadCurrentUser()
-    if (stored && knownUsername(stored.username) && stored.id === localUserId(stored.username)) set({ user: stored, loading: false })
-    else set({ user: null, loading: false })
+    const account = stored ? getLocalAccount(stored.authId ?? stored.username) : null
+    if (stored && account && account.active && stored.id === account.ownerId) {
+      set({ user: { ...stored, username: account.u, role: account.role, isAdmin: account.role === "proprietaire" }, loading: false })
+    } else set({ user: null, loading: false })
   },
 }))
 
