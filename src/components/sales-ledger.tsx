@@ -1,8 +1,10 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import { Download, Search } from "lucide-react"
+import { Search } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { ExportMenu } from "@/components/export-menu"
+import type { ExportSpec } from "@/lib/export-table"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { useData } from "@/lib/store"
 import { formatMoney } from "@/lib/money"
@@ -35,20 +37,19 @@ export function SalesLedger() {
 
   const sum = useMemo(() => ({ qty: rows.reduce((t, r) => t + r.qty, 0), total: rows.reduce((t, r) => t + r.total, 0), margin: rows.reduce((t, r) => t + r.margin, 0) }), [rows])
 
-  const exportCsv = () => {
-    const csv = [["Date", "Vente", "Produit", "Quantité", "Prix unitaire", "Total", "Marge estimée", "Client", "Paiement"], ...rows.map((r) => [fmtDate(r.date), r.sale, r.name, r.qty, r.price, r.total, r.margin, r.client, r.pay])]
-      .map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(";")).join("\n")
-    const a = document.createElement("a")
-    a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }))
-    a.download = "journal-des-ventes.csv"; a.click(); URL.revokeObjectURL(a.href)
-  }
+  const spec = (): ExportSpec => ({
+    title: "Journal des ventes", subtitle: `${rows.length} lignes`, filename: "journal-des-ventes",
+    columns: [{ header: "Date", width: 20 }, { header: "N°", width: 9 }, { header: "Produit", width: 30 }, { header: "Qté", width: 7 }, { header: "Prix", width: 13 }, { header: "Total", width: 14 }, { header: "Marge", width: 13 }, { header: "Client", width: 20 }, { header: "Paiement", width: 12 }],
+    rows: rows.map((r) => [fmtDate(r.date), r.sale, r.name, r.qty, r.price, r.total, r.margin, r.client, r.pay]),
+    totals: ["Total", "", "", sum.qty, "", sum.total, sum.margin, "", ""],
+  })
 
   return (
     <Card className="bg-card/50">
       <CardHeader className="pb-3 gap-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <CardTitle className="text-base">Journal détaillé des ventes <span className="text-muted-foreground font-normal">({rows.length} lignes)</span></CardTitle>
-          <Button size="sm" variant="outline" className="gap-1" onClick={exportCsv} disabled={rows.length === 0}><Download size={14} />CSV</Button>
+          <ExportMenu build={spec} disabled={rows.length === 0} />
         </div>
         <div className="flex flex-wrap gap-2">
           <div className="relative flex-1 min-w-48 max-w-sm">

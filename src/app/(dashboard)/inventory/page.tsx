@@ -2,6 +2,8 @@
 
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
+import { ExportMenu } from "@/components/export-menu"
+import type { ExportSpec } from "@/lib/export-table"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
@@ -65,7 +67,12 @@ export default function InventoryPage() {
             Suivez les entrées et sorties de stock.
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <ExportMenu size="default" disabled={filtered.length === 0} build={(): ExportSpec => ({
+            title: "Mouvements de stock", filename: "mouvements-de-stock",
+            columns: [{ header: "Date", width: 20 }, { header: "Produit", width: 34 }, { header: "Type", width: 10 }, { header: "Quantité", width: 10 }, { header: "Motif", width: 30 }],
+            rows: [...filtered].sort((a, b) => b.date.localeCompare(a.date)).map((m) => [new Date(m.date).toLocaleString("fr-FR"), m.productName, m.type === "in" ? "Entrée" : "Sortie", m.quantity, m.reason]),
+          })} />
           <Button onClick={() => openDialog("in")} className="gap-2 bg-green-600 hover:bg-green-700">
             <Package size={16} /> Entrée de Stock
           </Button>

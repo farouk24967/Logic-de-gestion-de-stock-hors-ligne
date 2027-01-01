@@ -2,6 +2,8 @@
 
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
+import { ExportMenu } from "@/components/export-menu"
+import type { ExportSpec } from "@/lib/export-table"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
@@ -57,9 +59,16 @@ export default function SuppliersPage() {
           <h2 className="text-3xl font-bold tracking-tight">Fournisseurs</h2>
           <p className="text-muted-foreground mt-1">Gérez vos fournisseurs et partenaires.</p>
         </div>
-        <Button onClick={openAdd} className="gap-2">
-          <Plus size={16} /> Ajouter un Fournisseur
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <ExportMenu size="default" disabled={filtered.length === 0} build={(): ExportSpec => ({
+            title: "Fournisseurs", filename: "fournisseurs",
+            columns: [{ header: "Nom", width: 26 }, { header: "Contact", width: 20 }, { header: "Téléphone", width: 16 }, { header: "Email", width: 26 }, { header: "Adresse", width: 30 }],
+            rows: filtered.map((s) => [s.name, s.contact, s.phone, s.email, s.address]),
+          })} />
+          <Button onClick={openAdd} className="gap-2">
+            <Plus size={16} /> Ajouter un Fournisseur
+          </Button>
+        </div>
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">

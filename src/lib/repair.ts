@@ -25,7 +25,15 @@ export function normalizeProduct(p: Record<string, unknown>): Record<string, unk
 }
 
 export function normalizeCustomer(c: Record<string, unknown>): Record<string, unknown> {
-  return { ...c, name: str(c.name), phone: str(c.phone), email: str(c.email), address: str(c.address), notes: str(c.notes) }
+  return {
+    ...c, name: str(c.name), phone: str(c.phone), email: str(c.email), address: str(c.address), notes: str(c.notes),
+    points: num(c.points), orders: num(c.orders), spent: num(c.spent), lastPurchase: str(c.lastPurchase),
+  }
+}
+
+export function normalizeSale(s: Record<string, unknown>): Record<string, unknown> {
+  const items = arr<Record<string, unknown>>(s.items).filter((i) => i && typeof i === "object").map((i) => ({ ...i, name: str(i.name), price: num(i.price), quantity: num(i.quantity, 1) }))
+  return { ...s, items, total: num(s.total), discount: num(s.discount), paymentMethod: str(s.paymentMethod, "cash") || "cash", date: str(s.date) }
 }
 
 /** Répare les données déjà enregistrées sur l'appareil. Retourne true si quelque chose a été complété. */
@@ -36,6 +44,7 @@ export async function repairStoredData(userId: string): Promise<boolean> {
   const fixed: Record<string, unknown> = { ...d }
   if (Array.isArray(d.products)) fixed.products = d.products.filter((x) => x && typeof x === "object").map((x) => normalizeProduct(x as Record<string, unknown>))
   if (Array.isArray(d.customers)) fixed.customers = d.customers.filter((x) => x && typeof x === "object").map((x) => normalizeCustomer(x as Record<string, unknown>))
+  if (Array.isArray(d.sales)) fixed.sales = d.sales.filter((x) => x && typeof x === "object").map((x) => normalizeSale(x as Record<string, unknown>))
   if (JSON.stringify(fixed) === before) return false
   await localdbSave(userId, fixed)
   return true
