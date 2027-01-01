@@ -44,7 +44,7 @@ export async function exportXlsx(spec: ExportSpec, shop: string) {
     ...(rowIndex % 2 === 1 ? { backgroundColor: "#f1f5f9" } : {}),
     ...(typeof value === "number" ? { type: Number } : {}),
   })))
-  const rows = [...metadata, head, ...body]
+  const rows: Array<Array<Record<string, unknown>>> = [...metadata, head, ...body]
   if (spec.totals) {
     rows.push(spec.columns.map((_, index) => {
       const value = spec.totals?.[index] ?? ""
