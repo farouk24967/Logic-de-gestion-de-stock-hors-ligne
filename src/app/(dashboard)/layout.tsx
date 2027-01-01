@@ -212,8 +212,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   )
 
   return (
-    <div className="flex h-screen w-full bg-muted/20">
-      <aside className="w-64 flex-col hidden md:flex border-r overflow-hidden"><SeasonalSidebarSkin username={user.username}>
+    <div className="inventra-shell flex h-screen w-full bg-muted/20">
+      <aside className="inventra-sidebar w-64 flex-col hidden md:flex border-r overflow-hidden"><SeasonalSidebarSkin username={user.username}>
         <div className="p-6 flex items-center gap-3 min-w-0">
           <div className="h-9 w-9 shrink-0 rounded-lg bg-primary/10 flex items-center justify-center overflow-hidden">
             {brandLogo ? (
@@ -227,8 +227,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         {renderNav()}
       </SeasonalSidebarSkin></aside>
 
-      <main className="flex-1 flex flex-col overflow-hidden">
-        <header className="min-h-16 flex flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-6 border-b bg-background">
+      <main className="inventra-main flex-1 flex flex-col overflow-hidden">
+        <header className="inventra-topbar min-h-16 flex flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-6 border-b bg-background">
           <div className="flex items-center gap-2 sm:gap-4">
             <Sheet>
               <SheetTrigger render={<Button variant="ghost" size="icon" className="md:hidden" />}>
@@ -304,7 +304,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <BackupReminder />
         <SeasonalUi slot="top" />
         {hasModule(settings, "pharma") && <PharmaAlertsBanner />}
-        <div className="flex-1 overflow-auto p-3 sm:p-6 min-w-0"><SeasonalUi slot="content" /><ErrorBoundary key={pathname}>{children}</ErrorBoundary></div>
+        <div className="inventra-content flex-1 overflow-auto p-3 sm:p-6 min-w-0"><SeasonalUi slot="content" /><ErrorBoundary key={pathname}>{children}</ErrorBoundary></div>
       </main>
     </div>
   )
