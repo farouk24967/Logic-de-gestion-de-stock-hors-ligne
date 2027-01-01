@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import { HardDrive, Download, Upload, ShieldCheck, TriangleAlert, RotateCcw } from "lucide-react"
 import { useAuth, useData, DATA_SECTIONS, applySectionChoices, resetUserData, type SectionChoice } from "@/lib/store"
+import { repairStoredData } from "@/lib/repair"
 import { exportBackup, lastBackupAt, parseBackupFile, applyModuleChoices, MODULE_KEYS, MODULE_LABELS, type ModuleKey } from "@/lib/backup"
 import { isNativeApp } from "@/lib/files"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -81,6 +82,7 @@ export default function SauvegardePage() {
       await applySectionChoices(user.id, pending.data, choices)
       const modules = (pending.data.modules ?? {}) as Record<string, unknown>
       await applyModuleChoices(user.id, modules, choices as Partial<Record<ModuleKey, SectionChoice>>)
+      await repairStoredData(user.id) // complète les champs absents des anciennes sauvegardes avant d'afficher les pages
       await useData.getState().loadUserData(user.id)
       setPending(null)
       return "Vos choix sont appliqués. Une sauvegarde de vos anciennes données a été téléchargée."

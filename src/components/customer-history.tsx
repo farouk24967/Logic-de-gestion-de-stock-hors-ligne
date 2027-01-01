@@ -1,8 +1,10 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import { CreditCard, Download, Star } from "lucide-react"
+import { CreditCard, Star } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { ExportMenu } from "@/components/export-menu"
+import type { ExportSpec } from "@/lib/export-table"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { useData, type Customer } from "@/lib/store"
 import { formatMoney } from "@/lib/money"
@@ -33,15 +35,12 @@ export function CustomerHistory({ customer, onClose, onCard }: { customer: Custo
   const nxt = nextTier(points)
   const ledger = [...(customer.ledger ?? [])].sort((a, b) => b.date.localeCompare(a.date))
 
-  const exportCsv = () => {
-    const rows = [["Date", "Vente", "Produit", "Quantité", "Prix unitaire", "Total ligne", "Paiement"],
-      ...d.mine.flatMap((s) => s.items.map((i) => [fmtDate(s.date), s.id, i.name, i.quantity, i.price, i.price * i.quantity, s.paymentMethod]))]
-    const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(";")).join("\n")
-    const a = document.createElement("a")
-    a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }))
-    a.download = `achats-${customer.name.replace(/\s+/g, "-")}.csv`
-    a.click(); URL.revokeObjectURL(a.href)
-  }
+  const spec = (): ExportSpec => ({
+    title: `Achats de ${customer.name}`, subtitle: `Carte ${formatCardNo(cardNumber(customer))}`, filename: `achats-${customer.name}`,
+    columns: [{ header: "Date", width: 20 }, { header: "Vente", width: 9 }, { header: "Produit", width: 34 }, { header: "Qté", width: 7 }, { header: "Prix", width: 13 }, { header: "Total", width: 14 }, { header: "Paiement", width: 12 }],
+    rows: d.mine.flatMap((s) => s.items.map((i) => [fmtDate(s.date), s.id, i.name, i.quantity, i.price, i.price * i.quantity, s.paymentMethod])),
+    totals: ["Total", "", "", "", "", d.total, ""],
+  })
 
   return (
     <Dialog open onOpenChange={(o) => { if (!o) onClose() }}>
@@ -61,7 +60,7 @@ export function CustomerHistory({ customer, onClose, onCard }: { customer: Custo
           </div>
         </div>
         <div className="flex gap-2"><Button size="sm" variant="outline" className="gap-1" onClick={() => onCard(customer)}><CreditCard size={14} />Carte de fidélité</Button>
-          <Button size="sm" variant="outline" className="gap-1" onClick={exportCsv} disabled={d.mine.length === 0}><Download size={14} />Achats (CSV)</Button></div>
+          <ExportMenu build={spec} label="Exporter les achats" disabled={d.mine.length === 0} /></div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {[["Total dépensé", formatMoney(d.total || customer.spent, 0)], ["Achats", String(d.mine.length || customer.orders)], ["Panier moyen", formatMoney(d.avg, 0)], ["Dernier achat", d.mine[0] ? fmtDate(d.mine[0].date).slice(0, 10) : customer.lastPurchase || "—"]]

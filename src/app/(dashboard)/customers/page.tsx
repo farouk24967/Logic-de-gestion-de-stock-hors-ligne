@@ -9,6 +9,8 @@ import { Users, Star, Search, Phone, Plus, Edit3, Trash2, CreditCard, Gift, Hist
 import { useData, type Customer } from "@/lib/store"
 import { formatMoney } from "@/lib/money"
 import { cardNumber, formatCardNo, newCardNo, tierOf } from "@/lib/loyalty"
+import { ExportMenu } from "@/components/export-menu"
+import type { ExportSpec } from "@/lib/export-table"
 import { LoyaltyCardDialog } from "@/components/loyalty-card"
 import { CustomerHistory } from "@/components/customer-history"
 
@@ -81,7 +83,14 @@ export default function CustomersPage() {
           <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold tracking-tight">Clients</h2>
           <p className="text-muted-foreground mt-1">Vos clients fidèles, leurs achats et leurs cartes de fidélité.</p>
         </div>
-        <Button onClick={openAdd} className="gap-2"><Plus size={16} />Nouveau client</Button>
+        <div className="flex flex-wrap gap-2">
+          <ExportMenu size="default" disabled={customers.length === 0} build={(): ExportSpec => ({
+            title: "Liste des clients", subtitle: `${customers.length} clients`, filename: "clients",
+            columns: [{ header: "Nom", width: 26 }, { header: "Téléphone", width: 18 }, { header: "Email", width: 26 }, { header: "N° carte", width: 14 }, { header: "Niveau", width: 11 }, { header: "Points", width: 10 }, { header: "Achats", width: 9 }, { header: "Dépensé (DA)", width: 16 }],
+            rows: customers.map((c) => [c.name, c.phone, c.email, formatCardNo(cardNumber(c)), tierOf(c.points ?? 0).label, c.points ?? 0, c.orders ?? 0, c.spent ?? 0]),
+          })} />
+          <Button onClick={openAdd} className="gap-2"><Plus size={16} />Nouveau client</Button>
+        </div>
       </div>
 
       <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">

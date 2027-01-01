@@ -2,6 +2,8 @@
 
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
+import { ExportMenu } from "@/components/export-menu"
+import type { ExportSpec } from "@/lib/export-table"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
@@ -58,7 +60,15 @@ export default function ExpensesPage() {
           <h2 className="text-3xl font-bold tracking-tight">Dépenses</h2>
           <p className="text-muted-foreground mt-1">Suivez toutes vos dépenses.</p>
         </div>
-        <Button onClick={() => setDialogOpen(true)} className="gap-2"><Plus size={16} />Nouvelle Dépense</Button>
+        <div className="flex flex-wrap gap-2">
+          <ExportMenu size="default" disabled={filtered.length === 0} build={(): ExportSpec => ({
+            title: "Dépenses", filename: "depenses",
+            columns: [{ header: "Date", width: 16 }, { header: "Titre", width: 34 }, { header: "Catégorie", width: 20 }, { header: "Montant (DA)", width: 16 }],
+            rows: filtered.map((e) => [new Date(e.date).toLocaleDateString("fr-FR"), e.title, e.category, e.amount]),
+            totals: ["Total", "", "", filtered.reduce((s, e) => s + e.amount, 0)],
+          })} />
+          <Button onClick={() => setDialogOpen(true)} className="gap-2"><Plus size={16} />Nouvelle Dépense</Button>
+        </div>
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">

@@ -3,6 +3,8 @@
 import { useMemo } from "react"
 import { Download } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { ExportMenu } from "@/components/export-menu"
+import type { ExportSpec } from "@/lib/export-table"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { useData, type Product } from "@/lib/store"
 import { kindDef } from "@/lib/product-kinds"
@@ -49,16 +51,11 @@ export function ProductHistory({ product, onClose }: { product: Product | null; 
   const labelOf = (key: string) => def.fields.find((f) => f.key === key)?.label ?? key
   const margin = product.selling_price - product.cost_price
 
-  const exportCsv = () => {
-    const rows = [["Date", "Vente", "Quantité", "Prix unitaire", "Total", "Client", "Paiement"], ...data.lines.map((l) => [fmtDate(l.date), l.saleId, l.qty, l.price, l.total, l.client, l.payment])]
-    const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(";")).join("\n")
-    const a = document.createElement("a")
-    a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }))
-    a.download = `historique-${product.sku || product.id}.csv`
-    a.click()
-    URL.revokeObjectURL(a.href)
-  }
-
+  const spec = (): ExportSpec => ({
+    title: `Historique de ${product.name}`, subtitle: product.sku, filename: `historique-${product.name}`,
+    columns: [{ header: "Date", width: 20 }, { header: "Vente", width: 9 }, { header: "Qté", width: 7 }, { header: "Prix", width: 13 }, { header: "Total", width: 14 }, { header: "Client", width: 22 }, { header: "Paiement", width: 12 }],
+    rows: data.lines.map((l) => [fmtDate(l.date), l.saleId, l.qty, l.price, l.total, l.client, l.payment]),
+  })
 
   return (
     <Dialog open onOpenChange={(o) => { if (!o) onClose() }}>
@@ -103,7 +100,7 @@ export function ProductHistory({ product, onClose }: { product: Product | null; 
 
         <div className="flex items-center justify-between mt-4">
           <p className="font-medium">Historique des ventes ({data.lines.length})</p>
-          <Button size="sm" variant="outline" className="gap-1" onClick={exportCsv} disabled={data.lines.length === 0}><Download size={14} />CSV</Button>
+          <ExportMenu build={spec} disabled={data.lines.length === 0} />
         </div>
         {data.lines.length === 0 ? <p className="text-sm text-muted-foreground">Ce produit n&apos;a pas encore été vendu.</p> : (
           <div className="overflow-x-auto rounded-lg border">

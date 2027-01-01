@@ -15,6 +15,8 @@ import { compressImage } from "@/lib/image"
 import { saveFile, isNativeApp } from "@/lib/files"
 import { contribuerCatalogue } from "@/lib/smartscan"
 import { BarcodeRecognizer, type ManualDraft } from "@/components/barcode-recognizer"
+import { ExportMenu } from "@/components/export-menu"
+import type { ExportSpec } from "@/lib/export-table"
 import { withPurchase } from "@/lib/purchases"
 import { useHardwareScanner } from "@/lib/use-hardware-scanner"
 import { parseScan, findProductByScan, buildProductFromScan, playBeep } from "@/lib/scan"
@@ -236,15 +238,12 @@ export default function ProductsPage() {
     setBulkDialog(false)
   }
 
-  const exportCsv = () => {
-    const headers = ["ID,Nom,SKU,Barcode,Catégorie,PrixAchat,PrixVente,Stock,StockMin,Status,Tags,Notes"]
-    const rows = products.map((p) =>
-      `${p.id},"${p.name}",${p.sku},${p.barcode},${p.category},${p.cost_price},${p.selling_price},${p.stock},${p.min_stock},${p.status},"${p.tags.join(";")}","${p.notes}"`
-    )
-    const csv = [...headers, ...rows].join("\n")
-    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" })
-    void saveFile(blob, `produits_${new Date().toISOString().split("T")[0]}.csv`)
-  }
+  const exportSpec = (): ExportSpec => ({
+    title: "Liste des produits", subtitle: `${filtered.length} produits`, filename: "produits",
+    columns: [{ header: "Produit", width: 34 }, { header: "SKU", width: 14 }, { header: "Code-barres", width: 18 }, { header: "Catégorie", width: 18 }, { header: "Achat", width: 12 }, { header: "Vente", width: 12 }, { header: "Stock", width: 9 }, { header: "Valeur stock", width: 15 }],
+    rows: filtered.map((p) => [p.name, p.sku, p.barcode, p.category, p.cost_price, p.selling_price, p.stock, p.cost_price * p.stock]),
+    totals: ["Total", "", "", "", "", "", filtered.reduce((s, p) => s + p.stock, 0), filtered.reduce((s, p) => s + p.cost_price * p.stock, 0)],
+  })
 
   const importCsv = () => {
     const input = document.createElement("input")
@@ -295,7 +294,7 @@ export default function ProductsPage() {
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" onClick={importCsv} className="gap-1"><Upload size={14} />Import</Button>
-          <Button variant="outline" size="sm" onClick={exportCsv} className="gap-1"><Download size={14} />Export</Button>
+          <ExportMenu build={exportSpec} label="Exporter" />
           <Button variant="outline" onClick={() => setScanOpen((v) => !v)} className="gap-2"><Camera size={16} />{scanOpen ? "Fermer le scan" : "Scanner"}</Button>
           <Button variant="outline" onClick={() => { setRecReq(null); setRecOpen(true) }} className="gap-2"><Sparkles size={16} />Scanner et reconnaître le produit</Button>
           <Button onClick={openAdd} className="gap-2"><Plus size={16} />Ajouter</Button>

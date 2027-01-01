@@ -7,6 +7,7 @@ import { Download, MessageCircle, Printer, Copy } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { useData, type Customer } from "@/lib/store"
+import { isNativeApp, saveFile } from "@/lib/files"
 import { cardBarcode, cardNumber, formatCardNo, tierOf, welcomeMessage, whatsappNumber } from "@/lib/loyalty"
 
 const W = 1012
@@ -107,15 +108,14 @@ export function LoyaltyCardDialog({ customer, onClose }: { customer: Customer | 
   const msg = welcomeMessage(shop, customer)
 
   const download = async () => {
-    const a = document.createElement("a")
-    const url = URL.createObjectURL(await cardBlob(customer, shop, settings.logo))
-    a.href = url; a.download = `carte-fidelite-${cardNumber(customer)}.png`; a.click()
-    setTimeout(() => URL.revokeObjectURL(url), 2000)
+    try { await saveFile(await cardBlob(customer, shop, settings.logo), `carte-fidelite-${cardNumber(customer)}.png`) } catch { /* partage annulé */ }
   }
   const print = async () => {
+    // Application téléphone : pas d'impression intégrée, on enregistre / partage l'image de la carte
+    if (isNativeApp()) { await download(); return }
     const url = URL.createObjectURL(await cardBlob(customer, shop, settings.logo))
     const w = window.open("", "_blank")
-    if (!w) { void download(); return }
+    if (!w) { await download(); return }
     w.document.write(`<title>Carte de fidélité</title><style>@page{size:auto;margin:10mm}body{margin:0}img{width:85.6mm;height:53.98mm;display:block;margin:10mm}</style><img src="${url}" onload="setTimeout(()=>print(),300)">`)
     w.document.close()
   }
@@ -129,7 +129,7 @@ export function LoyaltyCardDialog({ customer, onClose }: { customer: Customer | 
         <p className="text-sm text-muted-foreground whitespace-pre-line rounded-lg bg-muted/40 p-3">{msg}</p>
         <div className="grid grid-cols-2 gap-2">
           <Button onClick={download} className="gap-2"><Download size={16} />Télécharger (PNG)</Button>
-          <Button variant="outline" onClick={print} className="gap-2"><Printer size={16} />Imprimer</Button>
+          <Button variant="outline" onClick={print} className="gap-2"><Printer size={16} />{isNativeApp() ? "Partager" : "Imprimer"}</Button>
           {customer.phone && (
             <Button variant="outline" className="gap-2" onClick={() => window.open(`https://wa.me/${whatsappNumber(customer.phone)}?text=${encodeURIComponent(msg)}`, "_blank")}><MessageCircle size={16} />WhatsApp</Button>
           )}
