@@ -658,81 +658,87 @@ export default function POSPage() {
                   return (
                     <div
                       key={item.id}
-                      className={`flex items-center gap-2 p-2.5 rounded-lg transition-colors ${
+                      className={`flex flex-col gap-3 p-3 rounded-lg transition-colors ${
                         over ? "bg-red-500/10 ring-1 ring-red-500/50" : "bg-muted/30 hover:bg-muted/50"
                       }`}
                     >
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium truncate">{item.name}</p>
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          {item.originalPrice !== undefined && item.price < item.originalPrice ? (
-                            <>
-                              <span className="text-xs text-muted-foreground line-through">{fmtDZD(item.originalPrice)}</span>
-                              <span className="text-xs font-bold text-emerald-600">{fmtDZD(item.price)} l&apos;unité</span>
-                              <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-bold text-emerald-600">PROMO</span>
-                            </>
-                          ) : <span className="text-xs text-muted-foreground">{fmtDZD(item.price)} l&apos;unité</span>}
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-semibold leading-snug break-words">{item.name}</p>
+                          <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                            {item.originalPrice !== undefined && item.price < item.originalPrice ? (
+                              <>
+                                <span className="text-xs text-muted-foreground line-through">{fmtDZD(item.originalPrice)}</span>
+                                <span className="text-sm font-bold text-emerald-600">{fmtDZD(item.price)} / unité</span>
+                                <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-bold text-emerald-600">PROMO</span>
+                              </>
+                            ) : <span className="text-xs text-muted-foreground">{fmtDZD(item.price)} / unité</span>}
+                          </div>
                         </div>
-                        <div className="mt-2 flex flex-wrap items-center gap-2">
-                          <label className="flex items-center gap-1 text-[11px] text-muted-foreground">
-                            Prix réduit
-                            <input type="number" min="0" max={item.originalPrice ?? item.price} step="0.01"
-                              value={item.price} onChange={(e) => setItemPrice(item.id, e.target.value)}
-                              className="h-8 w-24 rounded-md border border-emerald-500/40 bg-background px-2 text-xs font-semibold text-foreground"
-                              aria-label={`Prix unitaire réduit de ${item.name}`} />
-                            <span>DA</span>
-                          </label>
-                          {[5, 10, 20].map((pct) => (
-                            <button key={pct} type="button" onClick={() => applyItemDiscount(item.id, pct)}
-                              className="min-h-8 rounded-md border px-2.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-500/10"
-                              aria-label={`Appliquer une remise de ${pct}% à ${item.name}`}>-{pct}%</button>
-                          ))}
-                          {item.originalPrice !== undefined && (
-                            <button type="button" onClick={() => resetItemDiscount(item.id)}
-                              className="min-h-8 rounded-md px-2 text-xs text-muted-foreground hover:bg-muted">Prix initial</button>
+                        <div className="flex shrink-0 items-center gap-2">
+                          <span className="text-sm font-bold tabular-nums">{fmtDZD(item.price * item.quantity)}</span>
+                          <button type="button" onClick={() => removeItem(item.id)}
+                            aria-label={`Retirer ${item.name} du panier`}
+                            className="flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10">
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex items-center gap-2 rounded-lg border border-border bg-background p-1">
+                          <button type="button" onClick={() => updateQty(item.id, -1)}
+                            aria-label={`Diminuer la quantité de ${item.name}`}
+                            className="flex h-10 w-10 items-center justify-center rounded-md border bg-muted/50 text-foreground hover:border-primary hover:bg-primary/10 active:scale-95">
+                            <Minus className="h-4 w-4" />
+                          </button>
+                          <div className="min-w-12 text-center">
+                            <span className="block text-base font-bold tabular-nums">{item.quantity}</span>
+                            <span className="block text-[10px] uppercase tracking-wide text-muted-foreground">Qté</span>
+                          </div>
+                          {atMax ? (
+                            <button type="button" disabled aria-label="Stock maximum atteint"
+                              title="Stock maximum atteint : ajout interdit"
+                              className="flex h-10 w-10 cursor-not-allowed items-center justify-center rounded-md bg-red-600 text-white opacity-70">
+                              <Ban className="h-4 w-4" />
+                            </button>
+                          ) : (
+                            <button type="button" onClick={() => updateQty(item.id, 1)}
+                              aria-label={`Augmenter la quantité de ${item.name}`}
+                              className="flex h-10 w-10 items-center justify-center rounded-md border bg-muted/50 text-foreground hover:border-primary hover:bg-primary/10 active:scale-95">
+                              <Plus className="h-4 w-4" />
+                            </button>
                           )}
                         </div>
-                        {atMax && (
-                          <p className="text-xs font-semibold text-red-500">
-                            {over ? `Dépasse le stock (${max})` : `Stock max atteint (${max})`}
-                          </p>
+                        <label className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
+                          <span>Prix unitaire</span>
+                          <input type="number" min="0" max={item.originalPrice ?? item.price} step="0.01"
+                            value={item.price} onChange={(e) => setItemPrice(item.id, e.target.value)}
+                            className="h-10 w-28 rounded-md border border-emerald-500/40 bg-background px-2 text-sm font-semibold text-foreground"
+                            aria-label={`Prix unitaire réduit de ${item.name}`} />
+                          <span>DA</span>
+                        </label>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 border-t border-border/60 pt-2">
+                        <span className="text-xs text-muted-foreground">Remise rapide :</span>
+                        {[5, 10, 20].map((pct) => (
+                          <button key={pct} type="button" onClick={() => applyItemDiscount(item.id, pct)}
+                            className="min-h-9 min-w-12 rounded-md border px-3 text-xs font-semibold text-emerald-700 hover:bg-emerald-500/10"
+                            aria-label={`Appliquer une remise de ${pct}% à ${item.name}`}>-{pct}%</button>
+                        ))}
+                        {item.originalPrice !== undefined && (
+                          <button type="button" onClick={() => resetItemDiscount(item.id)}
+                            className="min-h-9 rounded-md px-3 text-xs font-medium text-muted-foreground hover:bg-muted">Prix initial</button>
                         )}
                       </div>
-                      <div className="flex shrink-0 items-center gap-1.5 rounded-lg border border-border bg-muted/40 p-1">
-                        <button type="button" onClick={() => updateQty(item.id, -1)}
-                          aria-label={`Diminuer la quantité de ${item.name}`}
-                          className="flex h-9 w-9 items-center justify-center rounded-md border bg-background text-foreground shadow-sm transition-colors hover:border-primary hover:bg-primary/10 active:scale-95">
-                          <Minus className="h-4 w-4" />
-                        </button>
-                        <div className="min-w-8 text-center">
-                          <span className="block text-base font-bold tabular-nums">{item.quantity}</span>
-                          <span className="block text-[9px] uppercase tracking-wide text-muted-foreground">Qté</span>
-                        </div>
-                        {atMax ? (
-                          <button type="button" disabled aria-label="Stock maximum atteint"
-                            title="Stock maximum atteint : ajout interdit"
-                            className="flex h-9 w-9 cursor-not-allowed items-center justify-center rounded-md bg-red-600 text-white opacity-70">
-                            <Ban className="h-4 w-4" />
-                          </button>
-                        ) : (
-                          <button type="button" onClick={() => updateQty(item.id, 1)}
-                            aria-label={`Augmenter la quantité de ${item.name}`}
-                            className="flex h-9 w-9 items-center justify-center rounded-md border bg-background text-foreground shadow-sm transition-colors hover:border-primary hover:bg-primary/10 active:scale-95">
-                            <Plus className="h-4 w-4" />
-                          </button>
-                        )}
-                      </div>
-                      <span className="text-sm font-bold w-20 text-right">
-                        {fmtDZD(item.price * item.quantity)}
-                      </span>
-                      <button
-                        onClick={() => removeItem(item.id)}
-                        className="h-6 w-6 rounded flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                      {atMax && (
+                        <p className="text-xs font-semibold text-red-500">
+                          {over ? `Dépasse le stock (${max})` : `Stock max atteint (${max})`}
+                        </p>
+                      )}
                     </div>
-                  )
+     )
                 })}
               </div>
             )}
