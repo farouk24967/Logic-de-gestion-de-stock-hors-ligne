@@ -590,13 +590,15 @@ export default function POSPage() {
         ) : (
           <div className="grid grid-cols-2 xl:grid-cols-3 gap-3 overflow-y-auto pb-2">
             {filtered.map((product) => {
+              const cartQuantity = cart.find((i) => i.id === product.id)?.quantity ?? 0
+              const remainingStock = Math.max(0, product.stock - cartQuantity)
               const outOfStock = product.stock <= 0
-              const atMax = !outOfStock && (cart.find((i) => i.id === product.id)?.quantity ?? 0) >= product.stock
+              const atMax = !outOfStock && remainingStock === 0
               return (
                 <button
                   key={product.id}
-                  onClick={() => !outOfStock && addToCart(product)}
-                  disabled={outOfStock}
+                  onClick={() => !outOfStock && !atMax && addToCart(product)}
+                  disabled={outOfStock || atMax}
                   className={`text-left p-4 rounded-xl border bg-card/50 transition-all group active:scale-95 ${
                     atMax ? "border-red-500/60 bg-red-500/5 cursor-not-allowed" : "hover:bg-primary/5 hover:border-primary/40"
                   } ${outOfStock ? "opacity-40 cursor-not-allowed" : ""}`}
@@ -609,18 +611,21 @@ export default function POSPage() {
                   <div className="flex items-center justify-between mt-2">
                     <span className="text-primary font-bold text-sm">{fmtDZD(product.selling_price)}</span>
                     <span className={`text-xs px-2 py-0.5 rounded-full inline-flex items-center gap-1 ${
-                      atMax
+                      atMax || outOfStock
                         ? "bg-red-600 text-white font-bold"
-                        : outOfStock
-                        ? "bg-red-500/10 text-red-500"
-                        : product.stock <= product.min_stock
+                        : remainingStock <= product.min_stock
                         ? "bg-amber-500/10 text-amber-500"
                         : "bg-primary/10 text-primary"
                     }`}>
-                      {atMax && <Ban className="h-3 w-3" />}
-                      {atMax ? "Stock max" : outOfStock ? "Rupture" : `${product.stock} en stock`}
+                      {(atMax || outOfStock) && <Ban className="h-3 w-3" />}
+                      {outOfStock ? "Rupture" : `${remainingStock} restant(s)`}
                     </span>
                   </div>
+                  {cartQuantity > 0 && (
+                    <p className="mt-1 text-xs font-medium text-primary">
+                      {cartQuantity} dans le panier · {remainingStock} restant(s)
+                    </p>
+                  )}
                 </button>
               )
             })}
