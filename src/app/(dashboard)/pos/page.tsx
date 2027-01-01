@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ShoppingCart, Plus, Minus, Trash2, CreditCard, Banknote, Smartphone, Search, Tag, Receipt, Printer, Camera, Ban, CheckCircle, HelpCircle, FileText, Image as ImageIcon, Sparkles, Loader2 } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { lookupBarcode, displayName, contribuerCatalogue } from "@/lib/smartscan"
+import { lookupBarcode, displayName, contribuerCatalogue, decodeBarcodeFromPhoto } from "@/lib/smartscan"
 import { useData, useAuth, Product, type Coupon } from "@/lib/store"
 import { CameraScanner } from "@/components/camera-scanner"
 import { ScannerInput } from "@/components/scanner"
@@ -57,6 +57,8 @@ export default function POSPage() {
   const feedbackSeq = useRef(0)
   const [feedback, setFeedback] = useState<Feedback | null>(null)
   const [cameraOn, setCameraOn] = useState(false)
+  const [photoBusy, setPhotoBusy] = useState(false)
+  const photoInputRef = useRef<HTMLInputElement>(null)
   const [search, setSearch] = useState("")
   const [discount, setDiscount] = useState(0)
   const [couponCode, setCouponCode] = useState("")
@@ -197,6 +199,30 @@ export default function POSPage() {
     )
     if (announce) notify("ok", `« ${fresh.name} » ajouté (${inCart + 1}/${fresh.stock})`)
     return true
+  }
+
+  const handleGalleryPhoto = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    // Permet de sélectionner à nouveau la même photo après une première tentative.
+    event.target.value = ""
+    if (!file) return
+    if (!file.type.startsWith("image/")) {
+      notify("unknown", "Veuillez sélectionner une image contenant un QR code ou un code-barres.")
+      return
+    }
+    setPhotoBusy(true)
+    try {
+      const code = await decodeBarcodeFromPhoto(file)
+      if (code) {
+        handleScan(code)
+      } else {
+        notify("unknown", "Aucun QR code ou code-barres lisible sur cette image. Essayez une photo plus nette et bien cadrée.")
+      }
+    } catch {
+      notify("unknown", "Impossible de lire cette image. Essayez une autre photo.")
+    } finally {
+      setPhotoBusy(false)
+    }
   }
 
   const handleScan = (code: string) => {
@@ -446,11 +472,23 @@ export default function POSPage() {
           />
         </div>
 
-        <div className="flex gap-2">
-          <div className="flex-1">
+        <div className="flex flex-wrap gap-2">
+          <div className="min-w-[180px] flex-1">
             <ScannerInput onScan={handleScan} placeholder="Scanner un code-barres / QR (douchette ou saisie + Entrée)..." />
           </div>
-          <Button variant={cameraOn ? "default" : "outline"} onClick={() => setCameraOn((v) => !v)} className="gap-2 h-10 rounded-xl">
+          <input
+            ref={photoInputRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={handleGalleryPhoto}
+            aria-label="Importer une image contenant un QR code ou un code-barres"
+          />
+          <Button type="button" variant="outline" onClick={() => photoInputRef.current?.click()} disabled={photoBusy} className="gap-2 h-10 rounded-xl">
+            {photoBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImageIcon className="h-4 w-4" />}
+            {photoBusy ? "Lecture..." : "Depuis la galerie"}
+          </Button>
+          <Button type="button" variant={cameraOn ? "default" : "outline"} onClick={() => setCameraOn((v) => !v)} className="gap-2 h-10 rounded-xl">
             <Camera className="h-4 w-4" />{cameraOn ? "Fermer" : "Caméra"}
           </Button>
         </div>
