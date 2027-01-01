@@ -11,6 +11,7 @@ import { useData, useAuth, Product, type Coupon } from "@/lib/store"
 import { CameraScanner } from "@/components/camera-scanner"
 import { ScannerInput } from "@/components/scanner"
 import { customerByCard } from "@/lib/loyalty"
+import { QuickClient } from "@/components/quick-client"
 import { parseScan, findProductByScan, buildProductFromScan, playBeep } from "@/lib/scan"
 import { TicketData, ticketToDataUrl, downloadTicketPDF, downloadTicketPNG, parseTicketQR, ticketNumber } from "@/lib/ticket"
 import { printInvoice } from "@/lib/invoice"
@@ -638,23 +639,22 @@ export default function POSPage() {
           </CardContent>
 
           <div className="p-4 border-t border-border/50 space-y-3 bg-muted/20">
-            {customers.length > 0 && (
-              <div className="flex items-center gap-2">
-                <span className="text-sm text-muted-foreground shrink-0">Client</span>
-                <select
-                  value={selectedCustomerId || ""}
-                  onChange={(e) => { setSelectedCustomerId(e.target.value ? +e.target.value : undefined); setSelectedRewardId("") }}
-                  className="flex-1 h-7 px-2 text-sm rounded-md border bg-background/50 focus:outline-none focus:ring-1 focus:ring-primary"
-                >
-                  <option value="">Aucun</option>
-                  {customers.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
+            <div className="flex items-center gap-2">
+              <span className="text-sm text-muted-foreground shrink-0">Client</span>
+              <select
+                value={selectedCustomerId || ""}
+                onChange={(e) => { setSelectedCustomerId(e.target.value ? +e.target.value : undefined); setSelectedRewardId("") }}
+                className="flex-1 h-7 px-2 text-sm rounded-md border bg-background/50 focus:outline-none focus:ring-1 focus:ring-primary"
+              >
+                <option value="">Aucun</option>
+                {customers.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+              <QuickClient onSelect={(id) => { setSelectedCustomerId(id); setSelectedRewardId("") }} />
+            </div>
 
             {loyaltySettings.enabled && selectedCustomer && (
               <div className="space-y-1.5 rounded-lg border p-3">
