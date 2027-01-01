@@ -27,6 +27,8 @@ type CartItem = {
   name: string
   price: number
   quantity: number
+  /** Prix catalogue conservé pour afficher et calculer la remise appliquée en caisse. */
+  originalPrice?: number
 }
 
 type PaymentMethod = "cash" | "card" | "mobile"
@@ -61,6 +63,7 @@ export default function POSPage() {
   const photoInputRef = useRef<HTMLInputElement>(null)
   const [search, setSearch] = useState("")
   const [discount, setDiscount] = useState(0)
+  const [amountReceived, setAmountReceived] = useState("")
   const [couponCode, setCouponCode] = useState("")
   const [appliedCoupon, setAppliedCoupon] = useState<Coupon | null>(null)
   const [couponMessage, setCouponMessage] = useState("")
@@ -270,6 +273,21 @@ export default function POSPage() {
     updateCart(cartRef.current.map((i) => (i.id === id ? { ...i, quantity: Math.max(1, i.quantity + delta) } : i)))
   }
 
+  const applyItemDiscount = (id: number, percentage: number) => {
+    const pct = Math.min(90, Math.max(0, percentage))
+    updateCart(cartRef.current.map((item) => {
+      if (item.id !== id) return item
+      const originalPrice = item.originalPrice ?? item.price
+      return { ...item, originalPrice, price: Math.round(originalPrice * (1 - pct / 100) * 100) / 100 }
+    }))
+  }
+
+  const resetItemDiscount = (id: number) => {
+    updateCart(cartRef.current.map((item) => item.id === id && item.originalPrice !== undefined
+      ? { ...item, price: item.originalPrice, originalPrice: undefined }
+      : item))
+  }
+
   const removeItem = (id: number) => updateCart(cartRef.current.filter((i) => i.id !== id))
 
   const overStockItems = cart.filter((i) => i.quantity > (stockById.get(i.id) ?? 0))
@@ -281,7 +299,9 @@ export default function POSPage() {
   ] }
   const selectedCustomer = customers.find((customer) => customer.id === selectedCustomerId)
   const selectedReward = loyaltySettings.rewards.find((reward) => reward.id === selectedRewardId)
+  const baseSubtotal = cart.reduce((sum, i) => sum + (i.originalPrice ?? i.price) * i.quantity, 0)
   const subtotal = cart.reduce((sum, i) => sum + i.price * i.quantity, 0)
+  const itemDiscountAmount = Math.max(0, baseSubtotal - subtotal)
   const manualDiscountAmount = subtotal * (discount / 100)
   const remainingAfterManual = Math.max(0, subtotal - manualDiscountAmount)
   const couponDiscountAmount = appliedCoupon
@@ -295,9 +315,11 @@ export default function POSPage() {
       ? remainingAfterCoupon * (Math.min(100, Math.max(0, selectedReward.value)) / 100)
       : Math.max(0, selectedReward.value))
     : 0
-  const discountAmount = manualDiscountAmount + couponDiscountAmount + loyaltyDiscountAmount
-  const total = Math.max(0, subtotal - discountAmount)
-  const effectiveDiscount = subtotal > 0 ? (discountAmount / subtotal) * 100 : 0
+  const discountAmount = itemDiscountAmount + manualDiscountAmount + couponDiscountAmount + loyaltyDiscountAmount
+  const total = Math.max(0, subtotal - manualDiscountAmount - couponDiscountAmount - loyaltyDiscountAmount)
+  const effectiveDiscount = baseSubtotal > 0 ? (discountAmount / baseSubtotal) * 100 : 0
+  const changeDue = amountReceived.trim() ? Math.max(0, (Number(amountReceived.replace(",", ".")) || 0) - total) : 0
+  const cashShortfall = paymentMethod === "cash" && amountReceived.trim() !== "" && (Number(amountReceived.replace(",", ".")) || 0) < total
 
   const applyCoupon = () => {
     const code = couponCode.trim().toUpperCase()
@@ -312,6 +334,10 @@ export default function POSPage() {
 
   const completeSale = () => {
     if (cart.length === 0) return
+    if (cashShortfall) {
+      notify("blocked", `Montant reçu insuffisant : il manque ${fmtDZD(total - (Number(amountReceived.replace(",", ".")) || 0))}.`)
+      return
+    }
 
     // Le coupon est revalidé au paiement : le panier ou sa limite d'utilisation
     // peuvent avoir changé depuis son application.
@@ -397,6 +423,7 @@ export default function POSPage() {
     setShowReceipt(true)
     updateCart([])
     setDiscount(0)
+    setAmountReceived("")
     setCouponCode("")
     setAppliedCoupon(null)
     setCouponMessage("")
@@ -627,7 +654,26 @@ export default function POSPage() {
                     >
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-medium truncate">{item.name}</p>
-                        <p className="text-xs text-muted-foreground">{fmtDZD(item.price)} l&apos;unité</p>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {item.originalPrice !== undefined && item.price < item.originalPrice ? (
+                            <>
+                              <span className="text-xs text-muted-foreground line-through">{fmtDZD(item.originalPrice)}</span>
+                              <span className="text-xs font-bold text-emerald-600">{fmtDZD(item.price)} l&apos;unité</span>
+                              <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-bold text-emerald-600">PROMO</span>
+                            </>
+                          ) : <span className="text-xs text-muted-foreground">{fmtDZD(item.price)} l&apos;unité</span>}
+                        </div>
+                        <div className="mt-1 flex flex-wrap items-center gap-1">
+                          {[5, 10, 20].map((pct) => (
+                            <button key={pct} type="button" onClick={() => applyItemDiscount(item.id, pct)}
+                              className="rounded border px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 hover:bg-emerald-500/10"
+                              aria-label={`Appliquer une remise de ${pct}% à ${item.name}`}>-{pct}%</button>
+                          ))}
+                          {item.originalPrice !== undefined && (
+                            <button type="button" onClick={() => resetItemDiscount(item.id)}
+                              className="rounded px-1.5 py-0.5 text-[10px] text-muted-foreground hover:bg-muted">Annuler</button>
+                          )}
+                        </div>
                         {atMax && (
                           <p className="text-xs font-semibold text-red-500">
                             {over ? `Dépasse le stock (${max})` : `Stock max atteint (${max})`}
@@ -717,8 +763,14 @@ export default function POSPage() {
 
             <div className="flex justify-between text-sm">
               <span className="text-muted-foreground">Sous-total</span>
-              <span className="font-medium">{fmtDZD(subtotal)}</span>
+              <span className="font-medium">{fmtDZD(baseSubtotal)}</span>
             </div>
+            {itemDiscountAmount > 0 && (
+              <div className="flex justify-between text-xs font-medium text-emerald-600">
+                <span>Promotions sur les articles</span>
+                <span>-{fmtDZD(itemDiscountAmount)}</span>
+              </div>
+            )}
 
             <div className="space-y-1.5">
               <div className="flex items-center gap-2">
@@ -730,9 +782,10 @@ export default function POSPage() {
               {appliedCoupon && <p className="text-xs text-muted-foreground">{appliedCoupon.type === "percentage" ? appliedCoupon.discount + "%" : fmtDZD(appliedCoupon.discount)} de réduction · {fmtDZD(couponDiscountAmount)}</p>}
             </div>
 
-            <div className="flex items-center gap-2">
-              <span className="text-sm text-muted-foreground shrink-0">Réduction %</span>
-              <input
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-2">
+                <span className="text-sm text-muted-foreground shrink-0">Remise panier</span>
+                <input
                 type="number"
                 min={0}
                 max={100}
@@ -740,15 +793,51 @@ export default function POSPage() {
                 onChange={(e) => setDiscount(Math.min(100, Math.max(0, +e.target.value)))}
                 className="flex-1 h-7 px-2 text-sm rounded-md border bg-background/50 focus:outline-none focus:ring-1 focus:ring-primary"
               />
-              {discountAmount > 0 && (
-                <span className="text-sm text-green-500 font-medium">-{fmtDZD(discountAmount)}</span>
-              )}
+                {discountAmount > 0 && (
+                  <span className="text-sm text-green-500 font-medium">-{fmtDZD(discountAmount)}</span>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {[5, 10, 15, 20].map((pct) => (
+                  <button key={pct} type="button" onClick={() => setDiscount(pct)}
+                    className={`rounded-md border px-2.5 py-1 text-xs font-semibold transition-colors ${discount === pct ? "border-primary bg-primary/10 text-primary" : "hover:bg-muted"}`}>
+                    -{pct}%
+                  </button>
+                ))}
+                <button type="button" onClick={() => setDiscount(0)} className="rounded-md border px-2.5 py-1 text-xs text-muted-foreground hover:bg-muted">Sans remise</button>
+              </div>
             </div>
 
             <div className="flex justify-between font-bold text-lg border-t border-border/50 pt-2">
               <span>Total</span>
               <span className="text-primary">{fmtDZD(total)}</span>
             </div>
+
+            {paymentMethod === "cash" && (
+              <div className="space-y-2 rounded-lg border border-border/70 bg-background/60 p-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-semibold">Calcul rapide de monnaie</span>
+                  <span className="text-xs text-muted-foreground">Espèces</span>
+                </div>
+                <Input type="number" inputMode="decimal" min="0" step="0.01" value={amountReceived}
+                  onChange={(e) => setAmountReceived(e.target.value)} placeholder={`Montant reçu (total : ${Math.ceil(total)} DA)`}
+                  aria-label="Montant reçu en espèces" />
+                <div className="grid grid-cols-4 gap-1">
+                  {[0, 500, 1000, 2000].map((extra) => (
+                    <button key={extra} type="button" onClick={() => setAmountReceived(String(Math.ceil(total) + extra))}
+                      className="rounded-md border px-1 py-1.5 text-[11px] font-semibold hover:bg-primary/10">
+                      {extra === 0 ? "Exact" : `+${extra}`}
+                    </button>
+                  ))}
+                </div>
+                {amountReceived.trim() && (
+                  <div className={`flex justify-between text-sm font-bold ${cashShortfall ? "text-red-600" : "text-emerald-600"}`}>
+                    <span>{cashShortfall ? "Montant manquant" : "Monnaie à rendre"}</span>
+                    <span>{fmtDZD(cashShortfall ? total - (Number(amountReceived.replace(",", ".")) || 0) : changeDue)}</span>
+                  </div>
+                )}
+              </div>
+            )}
 
             <div className="grid grid-cols-3 gap-1.5">
               {(
@@ -775,7 +864,7 @@ export default function POSPage() {
 
             <Button
               onClick={completeSale}
-              disabled={cart.length === 0 || overStockItems.length > 0}
+              disabled={cart.length === 0 || overStockItems.length > 0 || cashShortfall}
               className={`w-full h-12 text-base font-bold text-white border-0 rounded-xl shadow-lg disabled:cursor-not-allowed ${
                 overStockItems.length > 0
                   ? "bg-red-600 shadow-red-500/20 disabled:opacity-100"
