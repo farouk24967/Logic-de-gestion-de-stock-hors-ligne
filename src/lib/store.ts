@@ -3,7 +3,7 @@
 import { create } from "zustand"
 import type { ProductKind } from "./product-kinds"
 import { isSupabaseConfigured, fetchUserData, saveUserDataToSupabase } from "./supabase"
-import { getLocalAccount, knownUsername, verifyLocalLogin } from "./localauth"
+import { getLocalAccount, verifyLocalLogin } from "./localauth"
 import { localdbGet, localdbSave, localdbDelete, enqueueSyncRequest, drainSyncQueue } from "./localdb"
 
 declare global {
