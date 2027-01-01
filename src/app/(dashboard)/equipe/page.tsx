@@ -25,7 +25,7 @@ export default function TeamPage() {
   }
   useEffect(() => {
     if (user && (user.role ?? "proprietaire") !== "proprietaire") router.replace("/")
-    else refresh()
+    else if (user) setAccounts(listLocalAccounts(user.id))
   }, [user, router])
 
   if (!user || (user.role ?? "proprietaire") !== "proprietaire") return null
