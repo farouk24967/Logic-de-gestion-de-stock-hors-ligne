@@ -24,7 +24,7 @@ export function ExportMenu({ build, label = "Exporter", size = "sm", disabled }:
 
   const go = async (f: ExportFormat) => {
     setBusy(true); setErr("")
-    try { await exportTable(f, build(), shop); setOpen(false) } catch (e) { setErr(e instanceof Error ? e.message : "Export impossible") }
+    try { await exportTable(f, build(), shop, settings.logo || undefined); setOpen(false) } catch (e) { setErr(e instanceof Error ? e.message : "Export impossible") }
     setBusy(false)
   }
   const item = "flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-muted text-left"

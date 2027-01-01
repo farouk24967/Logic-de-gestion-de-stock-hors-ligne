@@ -239,3 +239,133 @@
     background-color: #171c2b;
   }
 }
+
+
+/* Inventra Neon Atmosphere — profondeur légère, surfaces lumineuses et mouvements discrets. */
+:root {
+  --inventra-glow: color-mix(in oklch, var(--primary) 34%, transparent);
+  --inventra-glow-soft: color-mix(in oklch, var(--primary) 14%, transparent);
+}
+
+.dark body {
+  background-color: var(--background);
+  background-image:
+    radial-gradient(ellipse at 12% 0%, oklch(0.42 0.16 275 / 13%), transparent 38rem),
+    radial-gradient(ellipse at 92% 16%, oklch(0.48 0.15 205 / 9%), transparent 34rem),
+    radial-gradient(ellipse at 52% 100%, oklch(0.38 0.15 300 / 8%), transparent 42rem);
+  background-attachment: fixed;
+}
+
+[data-slot="card"] {
+  position: relative;
+  isolation: isolate;
+  border-color: color-mix(in oklch, var(--border) 82%, var(--primary) 18%);
+  box-shadow: 0 8px 26px -22px oklch(0.18 0.04 275 / 24%);
+  transition:
+    transform 240ms cubic-bezier(.2,.8,.2,1),
+    border-color 240ms ease,
+    box-shadow 240ms ease,
+    background-color 240ms ease;
+  transform-style: preserve-3d;
+}
+
+.dark [data-slot="card"] {
+  background-image: linear-gradient(145deg, oklch(1 0 0 / 3.5%), transparent 58%);
+  box-shadow:
+    0 12px 32px -26px oklch(0 0 0 / 85%),
+    inset 0 1px 0 oklch(1 0 0 / 4%);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  [data-slot="card"]:hover {
+    transform: perspective(1100px) translateY(-2px) rotateX(.25deg);
+    border-color: color-mix(in oklch, var(--primary) 46%, var(--border));
+  }
+
+  .dark [data-slot="card"]:hover {
+    box-shadow:
+      0 18px 38px -25px oklch(0 0 0 / 90%),
+      0 0 24px -14px var(--inventra-glow),
+      inset 0 1px 0 oklch(1 0 0 / 7%);
+  }
+
+  [data-slot="button"] {
+    transition:
+      transform 180ms cubic-bezier(.2,.8,.2,1),
+      box-shadow 180ms ease,
+      filter 180ms ease;
+  }
+
+  [data-slot="button"]:not(:disabled):hover {
+    filter: brightness(1.06);
+  }
+
+  .dark [data-slot="button"]:not(:disabled):hover {
+    box-shadow: 0 0 18px -10px var(--inventra-glow);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="card"],
+  [data-slot="button"] {
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+
+/* Coque globale : navigation en verre, reflets néon et profondeur discrète. */
+.inventra-shell {
+  background:
+    radial-gradient(ellipse at 0% 0%, var(--inventra-glow-soft), transparent 42rem),
+    var(--background);
+}
+
+.inventra-sidebar {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 0% 0%, color-mix(in oklch, var(--primary) 15%, transparent), transparent 22rem),
+    var(--sidebar);
+  border-color: color-mix(in oklch, var(--sidebar-border) 72%, var(--primary) 28%);
+  box-shadow: 10px 0 36px -32px var(--inventra-glow);
+}
+
+.dark .inventra-sidebar {
+  background:
+    radial-gradient(ellipse at 12% 0%, oklch(0.48 0.18 275 / 14%), transparent 24rem),
+    linear-gradient(180deg, oklch(0.13 0.025 265), oklch(0.105 0.02 265));
+}
+
+.inventra-topbar {
+  position: relative;
+  z-index: 20;
+  background: color-mix(in oklch, var(--background) 82%, transparent) !important;
+  border-color: color-mix(in oklch, var(--border) 72%, var(--primary) 28%);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+}
+
+.dark .inventra-topbar {
+  box-shadow: 0 8px 28px -24px oklch(0.7 0.18 275 / 55%);
+}
+
+.inventra-content {
+  background:
+    radial-gradient(ellipse at 82% 0%, color-mix(in oklch, var(--primary) 5%, transparent), transparent 30rem);
+  scrollbar-gutter: stable;
+}
+
+@media (max-width: 767px) {
+  .inventra-content {
+    background: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inventra-shell *,
+  .inventra-sidebar *,
+  .inventra-content * {
+    scroll-behavior: auto !important;
+  }
+}
