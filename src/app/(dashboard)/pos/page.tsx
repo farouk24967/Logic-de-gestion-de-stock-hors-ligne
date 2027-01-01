@@ -282,6 +282,16 @@ export default function POSPage() {
     }))
   }
 
+  const setItemPrice = (id: number, value: string) => {
+    const parsed = Number(value.replace(",", "."))
+    if (!Number.isFinite(parsed) || parsed < 0) return
+    updateCart(cartRef.current.map((item) => {
+      if (item.id !== id) return item
+      const originalPrice = item.originalPrice ?? item.price
+      return { ...item, originalPrice, price: Math.min(originalPrice, Math.round(parsed * 100) / 100) }
+    }))
+  }
+
   const resetItemDiscount = (id: number) => {
     updateCart(cartRef.current.map((item) => item.id === id && item.originalPrice !== undefined
       ? { ...item, price: item.originalPrice, originalPrice: undefined }
@@ -663,15 +673,23 @@ export default function POSPage() {
                             </>
                           ) : <span className="text-xs text-muted-foreground">{fmtDZD(item.price)} l&apos;unité</span>}
                         </div>
-                        <div className="mt-1 flex flex-wrap items-center gap-1">
+                        <div className="mt-2 flex flex-wrap items-center gap-2">
+                          <label className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                            Prix réduit
+                            <input type="number" min="0" max={item.originalPrice ?? item.price} step="0.01"
+                              value={item.price} onChange={(e) => setItemPrice(item.id, e.target.value)}
+                              className="h-8 w-24 rounded-md border border-emerald-500/40 bg-background px-2 text-xs font-semibold text-foreground"
+                              aria-label={`Prix unitaire réduit de ${item.name}`} />
+                            <span>DA</span>
+                          </label>
                           {[5, 10, 20].map((pct) => (
                             <button key={pct} type="button" onClick={() => applyItemDiscount(item.id, pct)}
-                              className="rounded border px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 hover:bg-emerald-500/10"
+                              className="min-h-8 rounded-md border px-2.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-500/10"
                               aria-label={`Appliquer une remise de ${pct}% à ${item.name}`}>-{pct}%</button>
                           ))}
                           {item.originalPrice !== undefined && (
                             <button type="button" onClick={() => resetItemDiscount(item.id)}
-                              className="rounded px-1.5 py-0.5 text-[10px] text-muted-foreground hover:bg-muted">Annuler</button>
+                              className="min-h-8 rounded-md px-2 text-xs text-muted-foreground hover:bg-muted">Prix initial</button>
                           )}
                         </div>
                         {atMax && (
@@ -680,29 +698,27 @@ export default function POSPage() {
                           </p>
                         )}
                       </div>
-                      <div className="flex items-center gap-1">
-                        <button
-                          onClick={() => updateQty(item.id, -1)}
-                          className="h-6 w-6 rounded flex items-center justify-center bg-muted hover:bg-primary/20 transition-colors"
-                        >
-                          <Minus className="h-3 w-3" />
+                      <div className="flex shrink-0 items-center gap-1.5 rounded-lg border border-border bg-muted/40 p-1">
+                        <button type="button" onClick={() => updateQty(item.id, -1)}
+                          aria-label={`Diminuer la quantité de ${item.name}`}
+                          className="flex h-9 w-9 items-center justify-center rounded-md border bg-background text-foreground shadow-sm transition-colors hover:border-primary hover:bg-primary/10 active:scale-95">
+                          <Minus className="h-4 w-4" />
                         </button>
-                        <span className="w-6 text-center text-sm font-bold">{item.quantity}</span>
+                        <div className="min-w-8 text-center">
+                          <span className="block text-base font-bold tabular-nums">{item.quantity}</span>
+                          <span className="block text-[9px] uppercase tracking-wide text-muted-foreground">Qté</span>
+                        </div>
                         {atMax ? (
-                          <button
-                            onClick={() => updateQty(item.id, 1)}
-                            aria-label="Stock maximum atteint, ajout interdit"
+                          <button type="button" disabled aria-label="Stock maximum atteint"
                             title="Stock maximum atteint : ajout interdit"
-                            className="h-6 w-6 rounded flex items-center justify-center bg-red-600 text-white cursor-not-allowed"
-                          >
-                            <Ban className="h-3 w-3" />
+                            className="flex h-9 w-9 cursor-not-allowed items-center justify-center rounded-md bg-red-600 text-white opacity-70">
+                            <Ban className="h-4 w-4" />
                           </button>
                         ) : (
-                          <button
-                            onClick={() => updateQty(item.id, 1)}
-                            className="h-6 w-6 rounded flex items-center justify-center bg-muted hover:bg-primary/20 transition-colors"
-                          >
-                            <Plus className="h-3 w-3" />
+                          <button type="button" onClick={() => updateQty(item.id, 1)}
+                            aria-label={`Augmenter la quantité de ${item.name}`}
+                            className="flex h-9 w-9 items-center justify-center rounded-md border bg-background text-foreground shadow-sm transition-colors hover:border-primary hover:bg-primary/10 active:scale-95">
+                            <Plus className="h-4 w-4" />
                           </button>
                         )}
                       </div>
