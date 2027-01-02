@@ -87,6 +87,10 @@ export default function PersonnalisationPage() {
             <input type="checkbox" checked={draft.animations} onChange={(e) => setDraft({ ...draft, animations: e.target.checked })} />
             Animations activées
           </label>
+          <label className="flex items-center gap-2">
+            <input type="checkbox" checked={draft.neon !== false} onChange={(e) => setDraft({ ...draft, neon: e.target.checked })} />
+            Style néon 3D (ambiance lumineuse, cartes animées)
+          </label>
         </CardContent>
       </Card>
 
