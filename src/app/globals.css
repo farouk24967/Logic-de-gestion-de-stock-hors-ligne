@@ -369,3 +369,30 @@
     scroll-behavior: auto !important;
   }
 }
+
+
+/* Arabic interface: readable system fonts and right-to-left form controls. */
+html[dir="rtl"] body {
+  font-family: Tahoma, "Noto Naskh Arabic", "Noto Sans Arabic", Arial, sans-serif;
+}
+html[dir="rtl"] input,
+html[dir="rtl"] textarea,
+html[dir="rtl"] select {
+  direction: rtl;
+  text-align: right;
+}
+html[dir="rtl"] input[type="number"] {
+  direction: ltr;
+  text-align: right;
+}
+html[dir="rtl"] [dir="ltr"],
+html[dir="rtl"] .font-mono {
+  unicode-bidi: isolate;
+}
+html[dir="rtl"] table {
+  direction: rtl;
+}
+html[dir="rtl"] th,
+html[dir="rtl"] td {
+  text-align: start;
+}
