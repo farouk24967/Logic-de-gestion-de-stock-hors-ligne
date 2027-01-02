@@ -20,6 +20,7 @@ import { PharmaAlertsBanner } from "@/components/pharma-alerts"
 import { BackupReminder } from "@/components/backup-reminder"
 import { useT, useLang, useInitLang } from "@/lib/i18n"
 import { loadModule } from "@/lib/modules-data"
+import { NeonFx } from "@/components/neon-fx"
 import { DEFAULT_PREFS, applyPrefs, type UserPrefs } from "@/lib/prefs"
 import { usePrefs } from "@/lib/menu-prefs"
 import { ErrorBoundary } from "@/components/error-boundary"
@@ -76,6 +77,23 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       applyPrefs(full, setTheme)
     })
   }, [user, setTheme])
+
+  // Coordonnées saisies sur la page de connexion : enregistrées dans les paramètres du commerce (une seule fois)
+  useEffect(() => {
+    if (!loaded || !user) return
+    try {
+      const raw = localStorage.getItem(`inventra_profile_${user.id}`)
+      if (!raw) return
+      const p = JSON.parse(raw) as { email?: string; whatsapp?: string; wilaya?: string; commune?: string }
+      localStorage.removeItem(`inventra_profile_${user.id}`)
+      const s = useData.getState().settings
+      useData.getState().updateSettings({
+        ...s, email: p.email || s.email, whatsapp: p.whatsapp || s.whatsapp, phone: s.phone || p.whatsapp || "",
+        wilaya: p.wilaya || s.wilaya, commune: p.commune || s.commune,
+        address: s.address || [p.commune, p.wilaya?.replace(/^\d+ - /, "")].filter(Boolean).join(", "),
+      })
+    } catch {}
+  }, [loaded, user])
 
   // Première connexion de chaque compte propriétaire : page de bienvenue (une seule fois, le réglage est ensuite enregistré)
   useEffect(() => {
@@ -213,6 +231,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   return (
     <div className="flex h-screen w-full bg-muted/20">
+      <NeonFx />
       <aside className="w-64 flex-col hidden md:flex border-r overflow-hidden"><SeasonalSidebarSkin username={user.username}>
         <div className="p-6 flex items-center gap-3 min-w-0">
           <div className="h-9 w-9 shrink-0 rounded-lg bg-primary/10 flex items-center justify-center overflow-hidden">

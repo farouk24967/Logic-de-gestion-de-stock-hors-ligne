@@ -260,6 +260,8 @@ export type StoreSettings = {
   currency: string; language: string; logo: string
   facebook: string; instagram: string; tiktok: string; twitter: string
   whatsapp: string
+  /** Coordonnées saisies à la première connexion (facultatives). */
+  wilaya?: string; commune?: string
   businessType: BusinessType
   /** Paramètres de fidélité ; facultatifs pour compatibilité avec les anciennes sauvegardes. */
   loyalty?: LoyaltySettings

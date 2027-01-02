@@ -239,3 +239,175 @@
     background-color: #171c2b;
   }
 }
+
+
+/* ============================================================
+   NÉON 3D — ambiance, cartes animées, projecteur et faisceau de bordure
+   Actif quand <html data-neon="on"> (réglage dans Personnalisation).
+   Compatible Chromium 108 / WebView Android : uniquement transform, opacity, @property.
+   ============================================================ */
+@property --neon-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+html[data-neon="on"] {
+  --neon-a: #7c5cff;
+  --neon-b: #00d4ff;
+  --neon-c: #ff3df2;
+}
+html[data-neon="on"].dark {
+  --neon-a: #8f7aff;
+  --neon-b: #22e1ff;
+  --neon-c: #ff4ff5;
+}
+
+/* Ambiance : aurore lente derrière tout le contenu */
+html[data-neon="on"] body::before {
+  content: "";
+  position: fixed;
+  inset: -20%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(38% 34% at 18% 22%, rgba(124, 92, 255, 0.22), transparent 70%),
+    radial-gradient(34% 30% at 82% 14%, rgba(0, 212, 255, 0.16), transparent 70%),
+    radial-gradient(40% 36% at 70% 88%, rgba(255, 61, 242, 0.13), transparent 70%);
+  animation: neon-drift 28s ease-in-out infinite alternate;
+}
+html[data-neon="on"].dark body::before {
+  background:
+    radial-gradient(38% 34% at 18% 22%, rgba(124, 92, 255, 0.38), transparent 70%),
+    radial-gradient(34% 30% at 82% 14%, rgba(0, 212, 255, 0.26), transparent 70%),
+    radial-gradient(40% 36% at 70% 88%, rgba(255, 61, 242, 0.22), transparent 70%);
+}
+/* Quadrillage en perspective très discret */
+html[data-neon="on"] body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.5;
+  background-image:
+    linear-gradient(rgba(124, 92, 255, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(124, 92, 255, 0.07) 1px, transparent 1px);
+  background-size: 44px 44px;
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 35%, transparent 95%);
+  mask-image: linear-gradient(180deg, transparent, #000 35%, transparent 95%);
+}
+html[data-neon="on"].dark body::after {
+  background-image:
+    linear-gradient(rgba(143, 122, 255, 0.10) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(143, 122, 255, 0.10) 1px, transparent 1px);
+}
+@keyframes neon-drift {
+  from { transform: translate3d(-2%, -1%, 0) scale(1); }
+  to { transform: translate3d(3%, 2%, 0) scale(1.08); }
+}
+
+/* Les grandes surfaces deviennent translucides pour laisser voir l'ambiance */
+html[data-neon="on"] main > header {
+  background: color-mix(in oklab, var(--background) 72%, transparent);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+html[data-neon="on"] aside {
+  background: color-mix(in oklab, var(--sidebar) 82%, transparent);
+  box-shadow: inset -1px 0 0 rgba(124, 92, 255, 0.35), 8px 0 40px -18px rgba(124, 92, 255, 0.55);
+}
+
+/* Cartes : verre, relief, entrée animée, bordure néon */
+html[data-neon="on"] [data-slot="card"] {
+  position: relative;
+  isolation: isolate;
+  background: color-mix(in oklab, var(--card) 86%, transparent);
+  border-color: color-mix(in oklab, var(--neon-a) 26%, transparent);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.35) inset,
+    0 10px 30px -14px rgba(124, 92, 255, 0.45),
+    0 2px 6px -2px rgba(15, 23, 42, 0.12);
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.25s ease-out, box-shadow 0.3s ease, border-color 0.3s ease;
+  animation: neon-card-in 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+html[data-neon="on"].dark [data-slot="card"] {
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.06) inset,
+    0 0 0 1px rgba(143, 122, 255, 0.10),
+    0 14px 40px -16px rgba(124, 92, 255, 0.65);
+}
+/* Projecteur qui suit le pointeur */
+html[data-neon="on"] [data-slot="card"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 0%), rgba(124, 92, 255, 0.20), rgba(0, 212, 255, 0.07) 45%, transparent 70%);
+}
+/* Faisceau de bordure qui tourne */
+html[data-neon="on"] [data-slot="card"]::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: 2;
+  border-radius: inherit;
+  pointer-events: none;
+  padding: 1.5px;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  background: conic-gradient(from var(--neon-angle), transparent 0 62%, var(--neon-b) 78%, var(--neon-a) 88%, var(--neon-c) 96%, transparent 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: neon-spin 4.5s linear infinite;
+}
+html[data-neon="on"] [data-slot="card"][data-neon-live]::before,
+html[data-neon="on"] [data-slot="card"][data-neon-live]::after { opacity: 1; }
+html[data-neon="on"] [data-slot="card"][data-neon-live] {
+  border-color: transparent;
+}
+@keyframes neon-spin { to { --neon-angle: 360deg; } }
+@keyframes neon-card-in {
+  from { opacity: 0; transform: perspective(900px) translate3d(0, 14px, -40px) rotateX(6deg); }
+}
+/* Apparition échelonnée : les cartes d'une même grille s'allument l'une après l'autre */
+html[data-neon="on"] :is(.grid, .space-y-4, .space-y-6, .flex-col) > [data-slot="card"]:nth-child(2) { animation-delay: 70ms; }
+html[data-neon="on"] :is(.grid, .space-y-4, .space-y-6, .flex-col) > [data-slot="card"]:nth-child(3) { animation-delay: 140ms; }
+html[data-neon="on"] :is(.grid, .space-y-4, .space-y-6, .flex-col) > [data-slot="card"]:nth-child(4) { animation-delay: 210ms; }
+html[data-neon="on"] :is(.grid, .space-y-4, .space-y-6, .flex-col) > [data-slot="card"]:nth-child(n+5) { animation-delay: 280ms; }
+
+/* Boutons principaux : halo néon */
+html[data-neon="on"] [data-slot="button"].bg-primary,
+html[data-neon="on"] [data-slot="button"][data-variant="default"] {
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--neon-a) 55%, transparent), 0 6px 22px -6px color-mix(in oklab, var(--neon-a) 80%, transparent);
+  transition: box-shadow 0.25s ease, transform 0.15s ease;
+}
+html[data-neon="on"] [data-slot="button"].bg-primary:hover,
+html[data-neon="on"] [data-slot="button"][data-variant="default"]:hover {
+  box-shadow: 0 0 0 1px var(--neon-a), 0 0 26px -2px color-mix(in oklab, var(--neon-a) 90%, transparent);
+}
+html[data-neon="on"] [data-slot="button"]:active { transform: translateY(1px) scale(0.985); }
+
+/* Champs : lueur au focus */
+html[data-neon="on"] :is(input, select, textarea):focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--neon-a) 60%, transparent), 0 0 18px -2px color-mix(in oklab, var(--neon-b) 70%, transparent);
+}
+
+/* Effets coupés quand l'utilisateur les désactive ou préfère moins de mouvement */
+@media (prefers-reduced-motion: reduce) {
+  html[data-neon="on"] body::before,
+  html[data-neon="on"] [data-slot="card"],
+  html[data-neon="on"] [data-slot="card"]::before { animation: none !important; }
+  html[data-neon="on"] [data-slot="card"] { transform: none !important; }
+}
+html[data-anim="off"][data-neon="on"] body::before,
+html[data-anim="off"][data-neon="on"] [data-slot="card"],
+html[data-anim="off"][data-neon="on"] [data-slot="card"]::before { animation: none !important; }
+html[data-anim="off"][data-neon="on"] [data-slot="card"] { transform: none !important; }

@@ -4,12 +4,13 @@ export type UserPrefs = {
   primaryColor: string
   density: "normal" | "compact"
   animations: boolean
+  neon: boolean
   hiddenWidgets: string[]
   hiddenMenus: string[]
 }
 
 export const DEFAULT_PREFS: UserPrefs = {
-  theme: "clair", primaryColor: "", density: "normal", animations: true, hiddenWidgets: [], hiddenMenus: [],
+  theme: "clair", primaryColor: "", density: "normal", animations: true, neon: true, hiddenWidgets: [], hiddenMenus: [],
 }
 
 export const WIDGETS: { id: string; label: string; desc: string }[] = [
@@ -62,4 +63,5 @@ export function applyPrefs(p: UserPrefs, setTheme: (t: string) => void) {
   if (p.primaryColor) root.style.setProperty("--primary", p.primaryColor)
   root.dataset.density = p.density
   root.dataset.anim = p.animations ? "on" : "off"
+  root.dataset.neon = p.neon === false ? "off" : "on"
 }
